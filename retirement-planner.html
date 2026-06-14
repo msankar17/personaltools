@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retirement & Investment Planner</title>
+<style>
+:root {
+  --tax:#059669;--tax-bg:#d1fae5;--tax-lt:#ecfdf5;
+  --brok:#2563eb;--brok-bg:#dbeafe;--brok-lt:#eff6ff;
+  --edu:#7c3aed;--edu-bg:#ede9fe;--edu-lt:#f5f3ff;
+  --alt:#ea580c;--alt-bg:#fed7aa;--alt-lt:#fff7ed;
+  --bg:#f1f5f9;--card:#fff;--border:#e2e8f0;
+  --text:#0f172a;--muted:#64748b;--dis:#f8fafc;
+  --sh:0 1px 4px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Verdana,Tahoma,Geneva,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
+input,button,select,textarea{font-family:Verdana,Tahoma,Geneva,sans-serif}
+
+/* ── TOP BAR ── */
+#topbar{position:sticky;top:0;z-index:200;background:#0f172a;display:flex;align-items:center;justify-content:space-between;padding:0 22px;height:54px;box-shadow:0 2px 12px rgba(0,0,0,.45)}
+#topbar h1{font-size:15px;font-weight:700;color:#f8fafc;letter-spacing:-.3px;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.top-kpis{display:flex;gap:28px;align-items:center}
+.kpi{text-align:center}
+.kpi-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:#94a3b8;margin-bottom:2px;font-family:Verdana,Tahoma,Geneva,sans-serif}
+.kpi-val{font-size:16px;font-weight:700;color:#60a5fa;letter-spacing:-.3px}
+.kpi-val.pos{color:#34d399}.kpi-val.neg{color:#f87171}
+#save-ind{font-size:11px;font-weight:700;color:#34d399;opacity:0;transition:opacity .4s;margin-left:8px}
+#save-ind.show{opacity:1}
+
+/* ── TABS ── */
+#tabnav{background:#fff;border-bottom:1px solid var(--border);display:flex;padding:0 22px}
+.tab{padding:11px 18px;border:none;border-bottom:2.5px solid transparent;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:-1px;transition:all .2s;font-family:Verdana,Tahoma,Geneva,sans-serif}
+.tab:hover{color:#2563eb}.tab.on{color:#2563eb;border-bottom-color:#2563eb}
+
+/* ── PAGES ── */
+.page{display:none;padding:16px 22px}.page.on{display:block}
+
+/* ── BANNER ── */
+#banner{background:linear-gradient(135deg,#f0f9ff,#ecfdf5);border:1px solid #bae6fd;border-radius:10px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.b-help{font-size:13px;color:var(--muted);flex:1;line-height:1.5}
+.b-help b{color:#0369a1}
+.b-stats{display:flex;gap:0;flex-shrink:0}
+.bst{text-align:center;padding:0 16px;border-left:1px solid #cbd5e1}
+.bst:first-child{border-left:none;padding-left:0}
+.bst-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+.bst-val{font-size:16px;font-weight:700;margin-top:2px;letter-spacing:-.3px}
+.bst-val.pos{color:#059669}.bst-val.neg{color:#dc2626}
+
+/* ── INVESTMENT GROUPS ── */
+.grp{background:var(--card);border-radius:12px;box-shadow:var(--sh);margin-bottom:14px;overflow:hidden}
+.grp-hd{padding:10px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+.grp-ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.grp-inf{flex:1}
+.grp-title{font-size:14px;font-weight:700;letter-spacing:-.2px}
+.grp-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.grp-proj{text-align:right}
+.grp-proj-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
+.grp-proj-val{font-size:16px;font-weight:700;letter-spacing:-.3px}
+
+/* ── ROW HEADER ── */
+/* columns: icon | name | monthly | balance | rate | projected | toggle */
+.rhdr{display:grid;grid-template-columns:44px 1fr 134px 150px 76px 142px 48px;gap:8px;padding:5px 16px;background:#f8fafc;border-bottom:1px solid var(--border)}
+.rhdr span{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
+.rhdr .rr{text-align:right}
+.rhdr .rc{text-align:center}
+
+/* ── INVESTMENT ITEM WRAPPER ── */
+.inv-item{border-bottom:1px solid var(--border)}
+.inv-item:last-child{border-bottom:none}
+/* dim description when row is disabled */
+.inv-item:has(.irow.off) .idesc{opacity:.35}
+
+/* ── INVESTMENT ROW ── */
+.irow{display:grid;grid-template-columns:44px 1fr 134px 150px 76px 142px 48px;align-items:start;gap:8px;padding:8px 16px;transition:background .12s}
+.irow:hover{background:#fafbff}
+.irow.off{opacity:.38}
+.irow.off input{pointer-events:none!important;background:var(--dis)!important}
+/* align icon/name/toggle with the top of input fields */
+.irow .iico{margin-top:5px;font-size:20px;text-align:center;line-height:1}
+.irow .rname{margin-top:6px}
+.irow .tog{margin-top:6px;margin-left:auto;margin-right:4px}
+
+/* ── INVESTMENT ICON ── */
+.iico{font-size:20px;text-align:center;line-height:1;flex-shrink:0}
+
+/* ── TOGGLE ── */
+.tog{position:relative;width:34px;height:20px;flex-shrink:0;cursor:pointer;display:block}
+.tog input{position:absolute;opacity:0;width:0;height:0}
+.tog-sl{position:absolute;inset:0;background:#cbd5e1;border-radius:20px;cursor:pointer;transition:.25s}
+.tog-sl::before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:.25s}
+.tog input:checked~.tog-sl{background:#16a34a}
+.tog input:checked~.tog-sl::before{transform:translateX(14px)}
+
+/* ── ROW NAME ── */
+.rname{font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px;min-width:0}
+.rname-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdg{font-size:11px;padding:2px 7px;border-radius:20px;font-weight:700;white-space:nowrap;flex-shrink:0}
+
+/* ── INPUTS ── */
+.ig{display:flex;align-items:center;border:1.5px solid #e2e8f0;border-radius:7px;overflow:hidden;background:#fff;transition:border-color .15s,box-shadow .15s}
+.ig:focus-within{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.ig .pfx{padding:5px 7px 5px 8px;color:var(--muted);font-size:12px;font-weight:700;flex-shrink:0;background:#f9fafb;border-right:1.5px solid #e2e8f0}
+.ig input[type=number]{border:none;outline:none;padding:5px 7px;width:100%;font-size:13px;font-weight:700;color:var(--text);background:transparent;min-width:0;font-family:Verdana,Tahoma,Geneva,sans-serif}
+.ig.warn{border-color:#f59e0b!important;box-shadow:0 0 0 2px rgba(245,158,11,.12)!important}
+
+/* ── SUB-NOTE CELLS ── */
+.icell{display:flex;flex-direction:column;gap:3px}
+.icell-r{display:flex;flex-direction:column;gap:2px}
+.lnote{font-size:11px;color:var(--muted);line-height:1.35}
+.lnote.over{color:#d97706;font-weight:700}
+.pvnote{font-size:11px;color:var(--muted);text-align:right;font-weight:600}
+
+/* ── PROJECTED VALUE ── */
+.pv{font-size:15px;font-weight:700;text-align:right;letter-spacing:-.3px}
+
+/* ── DESCRIPTION ROW ── */
+/* indent = row padding(16) + icon col(44) + gap(8) = 68px */
+.idesc{font-size:13px;color:var(--muted);padding:0 16px 9px 68px;line-height:1.5}
+
+/* ── CHILD GROUP (in investments) ── */
+.cgrp{border:1px solid #ddd6fe;border-radius:10px;margin:10px 16px;overflow:hidden}
+.cgrp-hd{background:linear-gradient(135deg,var(--edu-lt),var(--edu-bg));padding:8px 14px;display:flex;justify-content:space-between;align-items:center}
+.cgrp-title{font-size:13px;font-weight:700;color:#5b21b6}
+.cgrp-proj{font-size:13px;font-weight:700;color:#7c3aed}
+.empty-edu{padding:20px;text-align:center;color:var(--muted);font-size:13px}
+
+/* ── CONFIG ── */
+.cfg-top{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.cc{background:var(--card);border-radius:12px;box-shadow:var(--sh);padding:16px}
+.cc h3{font-size:12px;font-weight:700;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:7px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.cf{margin-bottom:10px}
+.cf:last-child{margin-bottom:0}
+.cf label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.cf input{width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-weight:700;color:var(--text);outline:none;transition:border-color .15s;font-family:Verdana,Tahoma,Geneva,sans-serif}
+.cf input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.cf input[readonly]{background:var(--dis);color:var(--muted);cursor:default}
+.presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+.pr{padding:5px 12px;border:1.5px solid #2563eb;border-radius:20px;background:#fff;color:#2563eb;cursor:pointer;font-size:13px;font-weight:700;transition:all .2s;font-family:Verdana,Tahoma,Geneva,sans-serif}
+.pr:hover,.pr.on{background:#2563eb;color:#fff}
+
+/* College section */
+.cc-kids{background:var(--card);border-radius:12px;box-shadow:var(--sh);overflow:hidden}
+.cc-kids-hd{padding:12px 16px;border-bottom:1px solid var(--border)}
+.cc-kids-hd h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);display:flex;align-items:center;gap:7px;margin:0}
+.kid-tabs{display:flex;padding:0 16px;background:#fafafa;border-bottom:1px solid var(--border)}
+.kid-tab{padding:9px 15px;border:none;border-bottom:2.5px solid transparent;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);transition:all .2s;font-family:Verdana,Tahoma,Geneva,sans-serif}
+.kid-tab:hover{color:var(--edu)}.kid-tab.on{color:var(--edu);border-bottom-color:var(--edu)}
+.kid-body{padding:16px}
+.kid-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.no-kids{padding:18px 16px;color:var(--muted);font-size:13px;text-align:center}
+
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{opacity:.4}
+
+/* ── RESULTS TAB ── */
+.res-hero{background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border-radius:12px;padding:20px 24px;margin-bottom:16px;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+.res-hero-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:#94a3b8;margin-bottom:14px}
+.res-hero-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:14px}
+.res-kpi-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#64748b;font-weight:700}
+.res-kpi-val{font-size:20px;font-weight:700;color:#f8fafc;margin-top:2px;letter-spacing:-.4px}
+.res-kpi-val.pos{color:#34d399}.res-kpi-val.neg{color:#f87171}.res-kpi-val.warn{color:#fbbf24}
+.pbar-wrap{background:rgba(255,255,255,.1);border-radius:20px;height:10px;overflow:hidden;margin:10px 0 5px}
+.pbar-fill{height:100%;border-radius:20px;transition:width .6s ease}
+.pbar-pct{font-size:12px;font-weight:700;color:#94a3b8}
+.res-metrics{display:flex;gap:24px;flex-wrap:wrap;margin-top:14px;border-top:1px solid rgba(255,255,255,.08);padding-top:14px}
+.res-metric-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:#64748b;font-weight:700}
+.res-metric-val{font-size:14px;font-weight:700;color:#f8fafc;margin-top:2px}
+.res-milestones{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.ms-chip{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:6px 10px;text-align:center;flex:1;min-width:74px}
+.ms-chip.past{opacity:.4}
+.ms-chip-yr{font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+.ms-chip-val{font-size:13px;font-weight:700;color:#e2e8f0;margin-top:2px}
+.cat-tabs{display:flex;background:#fff;border-radius:12px 12px 0 0;border:1px solid var(--border);border-bottom:none;overflow:hidden}
+.cat-tab{padding:10px 16px;border:none;border-bottom:2.5px solid transparent;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);transition:all .2s;font-family:Verdana,Tahoma,Geneva,sans-serif;flex:1;text-align:center}
+.cat-tab:hover{background:#f8fafc;color:#2563eb}
+.cat-tab.on{color:#2563eb;border-bottom-color:#2563eb;background:#fff}
+.cat-panel{display:none;background:#fff;border-radius:0 0 12px 12px;border:1px solid var(--border);border-top:none;padding:18px;margin-bottom:16px}
+.cat-panel.on{display:block}
+.cat-summary{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start;margin-bottom:12px}
+.cat-proj-big{font-size:28px;font-weight:700;letter-spacing:-.6px;margin-top:4px}
+.cat-pct-lbl{font-size:12px;color:var(--muted);margin-top:2px}
+.pbar-light{background:#e2e8f0;border-radius:20px;height:8px;overflow:hidden;margin:6px 0 4px}
+.pbar-light-fill{height:100%;border-radius:20px;transition:width .6s ease}
+.pbar-light-pct{font-size:11px;font-weight:700;color:var(--muted)}
+.cat-metrics-row{display:flex;gap:24px;flex-wrap:wrap;margin:12px 0}
+.cat-metric-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+.cat-metric-val{font-size:15px;font-weight:700;color:var(--text);margin-top:2px}
+.cat-ms-row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 16px}
+.cat-ms-chip{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:5px 10px;text-align:center;flex:1;min-width:60px}
+.cat-ms-chip.future{opacity:.4}
+.cat-ms-chip-yr{font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:.4px}
+.cat-ms-chip-val{font-size:13px;font-weight:700;color:var(--text);margin-top:1px}
+.res-sub-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:14px 0 8px}
+.inv-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.inv-card{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px}
+.inv-card-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.inv-card-icon{font-size:22px;flex-shrink:0}
+.inv-card-info{flex:1;min-width:0}
+.inv-card-name{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-card-bdg{font-size:10px;color:var(--muted);margin-top:1px}
+.inv-card-proj{font-size:16px;font-weight:700;letter-spacing:-.3px;text-align:right;flex-shrink:0}
+.inv-card-metrics{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.inv-card-metric-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);font-weight:700}
+.inv-card-metric-val{font-size:12px;font-weight:700;color:var(--text);margin-top:1px}
+.inv-card-ms{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.6;border-top:1px solid var(--border);padding-top:7px}
+.res-section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:16px 0 10px;display:flex;align-items:center;gap:8px}
+.edu-res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.edu-res-card{background:var(--card);border-radius:12px;box-shadow:var(--sh);padding:18px;border:1px solid var(--border)}
+.edu-res-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.edu-res-title{font-size:14px;font-weight:700;color:var(--edu)}
+.edu-res-meta{font-size:12px;color:var(--muted);font-weight:700}
+.edu-res-kpis{display:flex;gap:20px;margin-bottom:12px}
+.edu-res-kpi-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+.edu-res-kpi-val{font-size:16px;font-weight:700;color:var(--text);margin-top:2px}
+.edu-inv-row{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.edu-inv-icon{font-size:18px;flex-shrink:0}
+.edu-inv-name{font-size:12px;font-weight:700;flex:1}
+.edu-inv-proj{font-size:13px;font-weight:700;flex-shrink:0}
+.edu-ms-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.edu-ms-chip{background:var(--edu-lt);border:1px solid var(--edu-bg);border-radius:8px;padding:4px 9px;text-align:center}
+.edu-ms-chip-yr{font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--edu);font-weight:700}
+.edu-ms-chip-val{font-size:12px;font-weight:700;color:var(--text);margin-top:1px}
+.edu-inv-detail{font-size:11px;color:var(--muted);padding-left:28px;margin-bottom:8px}
+
+/* ── CAPACITY TAB ── */
+.cap-top{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.cap-card{background:var(--card);border-radius:12px;box-shadow:var(--sh);padding:18px;margin-bottom:14px}
+.cap-card h3{font-size:12px;font-weight:700;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:7px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.cap-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.cap-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.cap-select{width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-weight:700;color:var(--text);outline:none;transition:border-color .15s;font-family:Verdana,Tahoma,Geneva,sans-serif;background:#fff;cursor:pointer}
+.cap-select:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.snap-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);gap:16px}
+.snap-row:last-child{border-bottom:none}
+.snap-label{font-size:13px;font-weight:700;color:var(--text)}
+.snap-label.dim{color:var(--muted);font-weight:500}
+.snap-val{font-size:14px;font-weight:700;white-space:nowrap;text-align:right}
+.snap-note{font-size:11px;color:var(--muted);font-weight:400;margin-left:2px}
+.snap-divider{border-top:2px solid var(--border);margin:2px 0}
+.exp-grid{display:flex;flex-direction:column}
+.exp-row{display:grid;grid-template-columns:175px 148px 1fr 54px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.exp-row:last-child{border-bottom:none}
+.exp-lbl{font-size:13px;font-weight:600;color:var(--text)}
+.exp-bar-wrap{background:#e2e8f0;border-radius:4px;height:7px;overflow:hidden}
+.exp-bar-fill{height:100%;border-radius:4px;background:var(--brok);transition:width .3s}
+.exp-pct{font-size:12px;font-weight:700;color:var(--muted);text-align:right}
+.exp-total-row{display:grid;grid-template-columns:175px 148px 1fr 54px;gap:10px;align-items:center;padding:10px 0 0;border-top:2px solid var(--border);margin-top:4px}
+.cap-inv-row{display:flex;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);gap:8px}
+.cap-inv-row:last-child{border-bottom:none}
+.cap-note{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.6;margin-top:4px}
+
+/* ── WITHDRAWAL TAB ── */
+.wd-card{background:var(--card);border-radius:12px;box-shadow:var(--sh);padding:18px;margin-bottom:14px}
+.wd-card h3{font-size:12px;font-weight:700;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:7px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.wd-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.wd-kpi{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:14px}
+.wd-kpi-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.wd-kpi-val{font-size:20px;font-weight:700;color:var(--text);margin-top:4px;letter-spacing:-.4px}
+.wd-kpi-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.wd-ms-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.wd-ms-chip{background:var(--bg);border:1.5px solid var(--border);border-radius:8px;padding:6px 12px;text-align:center;flex:1;min-width:68px}
+.wd-ms-chip.dep{background:#fef2f2;border-color:#fecaca}
+.wd-ms-yr{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+.wd-ms-val{font-size:13px;font-weight:700;color:var(--text);margin-top:1px}
+.wd-ms-chip.dep .wd-ms-val{color:#dc2626}
+.wd-cmp-row{padding:10px 0;border-bottom:1px solid var(--border)}
+.wd-cmp-row:last-child{border-bottom:none}
+.wd-sust-tbl{width:100%;border-collapse:collapse;font-family:Verdana,Tahoma,Geneva,sans-serif}
+.wd-sust-tbl thead tr{background:var(--bg)}
+.wd-sust-tbl th{padding:9px 12px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:2px solid var(--border)}
+.wd-sust-tbl td{padding:9px 12px;font-size:13px;border-bottom:1px solid var(--border)}
+.wd-sust-tbl tbody tr:last-child td{border-bottom:none}
+.wd-sust-tbl tbody tr:hover{background:#f8fafc}
+.wd-sust-cur{background:linear-gradient(90deg,#eff6ff,#f8fafc)!important;box-shadow:inset 3px 0 0 #2563eb}
+.wd-src-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+.wd-src-row:last-child{border-bottom:none}
+/* Description toggle (Issue 1) */
+.desc-tog{cursor:pointer;font-size:11px;color:var(--muted);padding:1px 6px;border-radius:4px;border:1px solid var(--border);background:#f8fafc;transition:all .15s;user-select:none;flex-shrink:0;margin-left:4px;font-weight:700}
+.desc-tog:hover{background:#e2e8f0;color:var(--text)}
+.desc-tog.open{background:var(--brok-bg);color:var(--brok);border-color:var(--brok-bg)}
+.desc-tog.warn{background:#fef3c7;color:#92400e;border-color:#fde68a}
+/* Stacked children (Issue 3) */
+.kid-item{padding:14px 16px}
+.kid-item+.kid-item{border-top:1px solid var(--border)}
+.kid-item-hd{font-size:13px;font-weight:700;color:var(--edu);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+/* Help tab (Issue 5) */
+.help-sec{margin-bottom:18px}
+.help-sec-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.help-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.help-card{background:var(--card);border-radius:12px;box-shadow:var(--sh);padding:16px;border:1px solid var(--border);border-top:3px solid currentColor}
+.help-card-head{font-size:14px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.help-card-limit{font-size:11px;font-weight:700;background:var(--bg);border-radius:6px;padding:4px 10px;margin-bottom:8px;color:var(--muted);display:inline-block}
+.help-card-body{font-size:12px;color:var(--text);line-height:1.65;margin-bottom:10px}
+.help-tags{display:flex;gap:5px;flex-wrap:wrap}
+.help-tag{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:700;background:var(--bg);border:1px solid var(--border);color:var(--muted)}
+.help-tag.g{background:var(--tax-lt);border-color:var(--tax-bg);color:var(--tax)}
+.help-tag.b{background:var(--brok-lt);border-color:var(--brok-bg);color:var(--brok)}
+.help-tag.r{background:#fef2f2;border-color:#fecaca;color:#dc2626}
+.help-tag.p{background:var(--edu-lt);border-color:var(--edu-bg);color:var(--edu)}
+.help-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
+.help-tbl th{padding:6px 10px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:2px solid var(--border);background:var(--bg)}
+.help-tbl td{padding:6px 10px;border-bottom:1px solid var(--border)}
+.help-tbl tr:last-child td{border-bottom:none}
+.help-tbl tr:hover td{background:#f8fafc}
+.help-hl{background:linear-gradient(135deg,#eff6ff,#f0fdf4);border-radius:10px;padding:12px 14px;margin-top:10px;font-size:12px;line-height:1.7;border-left:3px solid var(--tax)}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <h1 style="margin:0">💰 Retirement &amp; Investment Planner <span id="save-ind">✓ Saved</span></h1>
+    <div style="display:flex;gap:6px;margin-left:auto">
+      <button onclick="exportData()" style="font-size:12px;font-weight:700;padding:5px 12px;border:1.5px solid #6ee7b7;background:#ecfdf5;color:#059669;border-radius:6px;cursor:pointer">⬇ Export</button>
+      <label style="font-size:12px;font-weight:700;padding:5px 12px;border:1.5px solid #93c5fd;background:#eff6ff;color:#2563eb;border-radius:6px;cursor:pointer">⬆ Import<input type="file" accept=".json" onchange="importData(this)" style="display:none"></label>
+    </div>
+  </div>
+  <div class="top-kpis">
+    <div class="kpi"><div class="kpi-lbl">Monthly Invested</div><div class="kpi-val" id="k-mo">$0</div></div>
+    <div class="kpi"><div class="kpi-lbl">Total Projected</div><div class="kpi-val" id="k-proj">$0</div></div>
+    <div class="kpi"><div class="kpi-lbl">Retirement Target</div><div class="kpi-val" id="k-tgt">$2.00M</div></div>
+    <div class="kpi"><div class="kpi-lbl">Gap to Goal</div><div class="kpi-val" id="k-gap">—</div></div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div id="tabnav">
+  <button class="tab on" onclick="showTab('inv',this)">📊 Investments</button>
+  <button class="tab" onclick="showTab('cfg',this)">⚙️ Config</button>
+  <button class="tab" onclick="showTab('res',this)">📈 Results</button>
+  <button class="tab" onclick="showTab('cap',this)">💡 Capacity</button>
+  <button class="tab" onclick="showTab('wd',this)">🏦 Withdrawal</button>
+  <button class="tab" onclick="showTab('help',this)">❓ Help</button>
+</div>
+
+<!-- INVESTMENTS PAGE -->
+<div id="pg-inv" class="page on">
+  <div id="banner">
+    <div class="b-help">
+      <b>How it works:</b> Toggle investments on/off with the switch (right side of each row). Edit monthly contributions, current balances, and expected annual return rates inline. Projected values use compound interest over your configured horizon. SS/pension reduces the required capital. Icons identify each investment type. Data auto-saves in your browser.
+    </div>
+    <div class="b-stats">
+      <div class="bst"><div class="bst-lbl">Monthly Total</div><div class="bst-val" id="b-mo">$0</div></div>
+      <div class="bst"><div class="bst-lbl">Current Balance</div><div class="bst-val" id="b-bal">$0</div></div>
+      <div class="bst"><div class="bst-lbl">Total Projected</div><div class="bst-val" id="b-proj">$0</div></div>
+      <div class="bst"><div class="bst-lbl">Gap from Goal</div><div class="bst-val" id="b-gap">—</div></div>
+    </div>
+  </div>
+
+  <!-- Tax-Advantaged -->
+  <div class="grp">
+    <div class="grp-hd" style="background:linear-gradient(135deg,var(--tax-lt),var(--tax-bg))">
+      <div class="grp-ico" style="background:var(--tax-bg)">🏦</div>
+      <div class="grp-inf">
+        <div class="grp-title">Tax-Advantaged Accounts</div>
+        <div class="grp-sub">401k · Roth IRA · HSA · Solo 401k · Roth 401k — Pre-tax &amp; tax-free growth</div>
+      </div>
+      <div class="grp-proj">
+        <div class="grp-proj-lbl">Group Projected</div>
+        <div class="grp-proj-val" id="gp-tax" style="color:var(--tax)">$0</div>
+      </div>
+    </div>
+    <div class="rhdr"><span></span><span>Account</span><span>Monthly ($)</span><span>Balance ($)</span><span>Annual %</span><span class="rr">Projected</span><span class="rc">On/Off</span></div>
+    <div id="rows-tax"></div>
+  </div>
+
+  <!-- Brokerage -->
+  <div class="grp">
+    <div class="grp-hd" style="background:linear-gradient(135deg,var(--brok-lt),var(--brok-bg))">
+      <div class="grp-ico" style="background:var(--brok-bg)">📈</div>
+      <div class="grp-inf">
+        <div class="grp-title">Brokerage Investments</div>
+        <div class="grp-sub">Non-tax advantaged market investments</div>
+      </div>
+      <div class="grp-proj">
+        <div class="grp-proj-lbl">Group Projected</div>
+        <div class="grp-proj-val" id="gp-brok" style="color:var(--brok)">$0</div>
+      </div>
+    </div>
+    <div class="rhdr"><span></span><span>Account</span><span>Monthly ($)</span><span>Balance ($)</span><span>Annual %</span><span class="rr">Projected</span><span class="rc">On/Off</span></div>
+    <div id="rows-brok"></div>
+  </div>
+
+  <!-- Education -->
+  <div class="grp">
+    <div class="grp-hd" style="background:linear-gradient(135deg,var(--edu-lt),var(--edu-bg))">
+      <div class="grp-ico" style="background:var(--edu-bg)">🎓</div>
+      <div class="grp-inf">
+        <div class="grp-title">Education Investments</div>
+        <div class="grp-sub">Market investments &amp; 529 Plans per child — College savings horizon</div>
+      </div>
+      <div class="grp-proj">
+        <div class="grp-proj-lbl">Group Projected</div>
+        <div class="grp-proj-val" id="gp-edu" style="color:var(--edu)">$0</div>
+      </div>
+    </div>
+    <div id="rows-edu"></div>
+  </div>
+
+  <!-- Alternatives -->
+  <div class="grp">
+    <div class="grp-hd" style="background:linear-gradient(135deg,var(--alt-lt),var(--alt-bg))">
+      <div class="grp-ico" style="background:var(--alt-bg)">🌐</div>
+      <div class="grp-inf">
+        <div class="grp-title">Alternative Investments</div>
+        <div class="grp-sub">Crypto · Real Estate · Rental Income · Annuities</div>
+      </div>
+      <div class="grp-proj">
+        <div class="grp-proj-lbl">Group Projected</div>
+        <div class="grp-proj-val" id="gp-alt" style="color:var(--alt)">$0</div>
+      </div>
+    </div>
+    <div class="rhdr"><span></span><span>Investment</span><span>Monthly ($)</span><span>Current Value ($)</span><span>Annual %</span><span class="rr">Projected</span><span class="rc">On/Off</span></div>
+    <div id="rows-alt"></div>
+  </div>
+</div>
+
+<!-- CONFIG PAGE -->
+<div id="pg-cfg" class="page">
+  <div class="cfg-top">
+    <div class="cc">
+      <h3>👤 Personal Info</h3>
+      <div class="cf"><label>Current Age</label><input type="number" id="c-age" value="35" min="18" max="80" oninput="onCfg()"></div>
+      <div class="cf"><label>Retirement Age</label><input type="number" id="c-ret" value="65" min="40" max="90" oninput="onCfg()"></div>
+      <div class="cf"><label>Number of Children</label><input type="number" id="c-nkids" value="2" min="0" max="10" oninput="onKids()"></div>
+      <div class="cf"><label>Investment Horizon</label><input type="text" id="c-hor" readonly></div>
+    </div>
+    <div class="cc">
+      <h3>🎯 Retirement Goal</h3>
+      <div class="cf"><label>Target Amount ($)</label><input type="number" id="c-tgt" value="2000000" oninput="onCfg()"></div>
+      <div class="cf">
+        <label>Quick Presets</label>
+        <div class="presets">
+          <button class="pr on" onclick="setPr(2000000,this)">$2M</button>
+          <button class="pr" onclick="setPr(5000000,this)">$5M</button>
+          <button class="pr" onclick="setPr(10000000,this)">$10M</button>
+          <button class="pr" onclick="setPr(50000000,this)">$50M</button>
+        </div>
+      </div>
+    </div>
+    <div class="cc">
+      <h3>⚙️ Adjustments</h3>
+      <div class="cf"><label>Inflation Rate (%)</label><input type="number" id="c-inf" value="3" step="0.1" min="0" max="20" oninput="onCfg()"></div>
+      <div class="cf"><label>Social Security / Pension ($/mo)</label><input type="number" id="c-ss" value="2000" min="0" oninput="onCfg()"></div>
+      <div class="cf"><label>Safe Withdrawal Rate (%)</label><input type="number" id="c-wr" value="4" step="0.1" min="1" max="20" oninput="onCfg()"></div>
+    </div>
+  </div>
+  <div class="cc-kids">
+    <div class="cc-kids-hd"><h3>🎓 College Savings Goals</h3></div>
+    <div id="kid-tabs-bar" class="kid-tabs"></div>
+    <div class="kid-body" id="kid-body"></div>
+  </div>
+  <div style="margin:18px 22px;padding:14px 16px;background:#fff7ed;border:1.5px solid #fde68a;border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <div style="font-size:13px;font-weight:700;color:#92400e">⚠️ Reset to Default Settings</div>
+      <div style="font-size:12px;color:#b45309;margin-top:2px">Clears all balances, contributions, expenses, and configuration. Use Export first to save a backup.</div>
+    </div>
+    <button onclick="resetToDefaults()" style="flex-shrink:0;margin-left:16px;padding:8px 18px;background:#dc2626;color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer">🔄 Reset All</button>
+  </div>
+</div>
+
+<!-- RESULTS PAGE -->
+<div id="pg-res" class="page"></div>
+
+<!-- CAPACITY PAGE -->
+<div id="pg-cap" class="page"></div>
+
+<!-- WITHDRAWAL PAGE -->
+<div id="pg-wd" class="page"></div>
+
+<!-- HELP PAGE -->
+<div id="pg-help" class="page"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// PERSISTENCE
+// ════════════════════════════════════════════════════════════════
+const LS_KEY = 'retirement_planner_v2';
+
+function saveState() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({ cfg:S.cfg, kids:S.kids, tax:S.tax, brok:S.brok, alt:S.alt, edu:S.edu, cap:S.cap, wd:S.wd }));
+    flashSaved();
+  } catch(e) {}
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (d.cfg)  Object.assign(S.cfg, d.cfg);
+    if (d.kids) S.kids = d.kids;
+    if (d.tax)  mergeArr(S.tax, d.tax);
+    if (d.brok) mergeArr(S.brok, d.brok);
+    if (d.alt)  mergeArr(S.alt, d.alt);
+    if (d.edu)  S.edu = d.edu;
+    if (d.cap)  { Object.assign(S.cap, {...d.cap, exp: {...S.cap.exp, ...(d.cap.exp||{})}}); }
+    if (d.wd)   { Object.assign(S.wd,  {...d.wd,  retExp: {...S.wd.retExp, ...(d.wd.retExp||{})}}); }
+    return true;
+  } catch(e) { return false; }
+}
+function mergeArr(def, saved) {
+  if (!Array.isArray(saved)) return;
+  saved.forEach(s => { const d = def.find(x => x.id === s.id); if (d) Object.assign(d, s); });
+}
+function flashSaved() {
+  const el = document.getElementById('save-ind');
+  if (!el) return;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 1800);
+}
+function exportData() {
+  const data = JSON.stringify({ cfg:S.cfg, kids:S.kids, tax:S.tax, brok:S.brok, alt:S.alt, edu:S.edu, cap:S.cap, wd:S.wd }, null, 2);
+  const a = document.createElement('a');
+  a.href = 'data:application/json,' + encodeURIComponent(data);
+  a.download = 'retirement-planner-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+function importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const d = JSON.parse(e.target.result);
+      if (d.cfg)  Object.assign(S.cfg, d.cfg);
+      if (d.kids) S.kids = d.kids;
+      if (d.tax)  mergeArr(S.tax, d.tax);
+      if (d.brok) mergeArr(S.brok, d.brok);
+      if (d.alt)  mergeArr(S.alt, d.alt);
+      if (d.edu)  S.edu = d.edu;
+      if (d.cap)  Object.assign(S.cap, {...d.cap, exp: {...S.cap.exp, ...(d.cap.exp||{})}});
+      if (d.wd)   Object.assign(S.wd,  {...d.wd,  retExp: {...S.wd.retExp, ...(d.wd.retExp||{})}});
+      saveState();
+      location.reload();
+    } catch(err) { alert('Invalid file — could not import.'); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+// ════════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════════
+const S = {
+  cfg: { age:35, ret:65, nkids:2, tgt:2e6, inf:3, ss:2000, wr:4 },
+  kids: [ { age:5, colAge:18, tgt:200000 }, { age:3, colAge:18, tgt:200000 } ],
+  edu: [],
+  tax: [
+    { id:'t1', name:'401k (Employer Plan)',   badge:'401k',   en:true,  mo:500, bal:50000, rate:7 },
+    { id:'t2', name:'Roth IRA – Husband',     badge:'Roth',   en:true,  mo:583, bal:20000, rate:7 },
+    { id:'t3', name:'Roth IRA – Spouse',      badge:'Roth',   en:true,  mo:583, bal:15000, rate:7 },
+    { id:'t4', name:'HSA Account',            badge:'HSA',    en:true,  mo:300, bal:5000,  rate:6 },
+    { id:'t5', name:'Individual 401k (Solo)', badge:'i401k',  en:false, mo:0,   bal:0,     rate:7 },
+    { id:'t6', name:'Roth 401k',              badge:'R401k',  en:false, mo:0,   bal:0,     rate:7 },
+  ],
+  brok: [
+    { id:'b1', name:'Brokerage Account',     badge:'Taxable', en:true,  mo:500, bal:10000, rate:8 },
+    { id:'b2', name:'Index Fund Portfolio',  badge:'Index',   en:false, mo:0,   bal:0,     rate:8 },
+  ],
+  alt: [
+    { id:'a1', name:'Cryptocurrency',        badge:'Crypto',  en:false, mo:0, bal:0, rate:15 },
+    { id:'a2', name:'Real Estate (equity)',  badge:'RE',      en:false, mo:0, bal:0, rate:6  },
+    { id:'a3', name:'Rental Income (net)',   badge:'Rental',  en:false, mo:0, bal:0, rate:5  },
+    { id:'a4', name:'Annuities',             badge:'Annuity', en:false, mo:0, bal:0, rate:4  },
+  ],
+  cap: {
+    inc1: 120000, inc2: 80000, filing: 'mfj', stateTax: 5,
+    fedTaxOvr: null, ficaOvr: null,
+    exp: { housing:2000, healthcare:300, transport:400, food:800, utilities:150, insurance:200, childcare:500, leisure:300, other:200 }
+  },
+  wd: {
+    rate: 4, growth: 5,
+    fedTaxOvr: null, stateTaxOvr: null, ficaOvr: null,
+    retExp: { housing:2000, healthcare:600, transport:300, food:700, utilities:150, insurance:300, childcare:0, leisure:500, other:200 }
+  }
+};
+let activeKidTab = 0;
+
+// ════════════════════════════════════════════════════════════════
+// INVESTMENT META — icons & descriptions
+// ════════════════════════════════════════════════════════════════
+const DESCS = {
+  't1': { icon:'🏢', desc:'Pre-tax contributions lower your taxable income now; taxes are paid in retirement. Always capture the full employer match — it\'s an instant 50–100% return. Mandatory RMDs begin at age 73.' },
+  't2': { icon:'👨', desc:'Tax-free growth and tax-free withdrawals in retirement with no RMDs during your lifetime. Backdoor Roth strategy available if household income exceeds MAGI limits ($161K single / $240K married for 2024).' },
+  't3': { icon:'👩', desc:'Same tax-free benefits as Husband\'s Roth IRA. Spousal IRA rules allow contributions even if the spouse has little or no earned income. Combined household limit is $7,000 each per year.' },
+  't4': { icon:'🏥', desc:'Triple tax advantage: pre-tax contributions, tax-free growth, tax-free withdrawals for qualified medical costs. After age 65, use for any expense (taxed as income). Requires enrollment in a High-Deductible Health Plan.' },
+  't5': { icon:'💼', desc:'Highest limits of any retirement vehicle for self-employed individuals — contribute as both employee and employer. Solo 401k is ideal for freelancers and consultants with no full-time employees (spouse excepted).' },
+  't6': { icon:'⭐', desc:'Post-tax contributions grow and are withdrawn tax-free — no taxes ever on gains. No income limits unlike Roth IRA. Combined limit with Traditional 401k. Availability depends on your employer\'s plan design.' },
+  'b1': { icon:'📊', desc:'No contribution limits, no withdrawal restrictions, and no income requirements. Capital gains and dividends are taxed annually. Best used for savings beyond retirement account ceilings or for early-access liquidity.' },
+  'b2': { icon:'📈', desc:'Low-cost passive exposure to broad market indices (expense ratios often under 0.10%). Historically outperforms most actively managed funds over 10+ year horizons. Offers tax-loss harvesting opportunities.' },
+  'a1': { icon:'🪙', desc:'High-risk, high-volatility digital assets — prices can decline 80%+ in bear markets. Taxed as property; every sale or exchange is a taxable event. Limit to 5–10% of total portfolio if included at all.' },
+  'a2': { icon:'🏠', desc:'Long-term appreciation potential plus possible rental income. Highly illiquid with significant transaction costs. Consider REITs for real estate exposure without direct property management responsibilities.' },
+  'a3': { icon:'🏘️', desc:'Monthly cash flow with depreciation tax benefits that offset taxable rental income. Requires active management or property manager fees (typically 8–12% of rent). Vacancy and maintenance risk can impact real returns.' },
+  'a4': { icon:'🛡️', desc:'Insurance products offering guaranteed lifetime income stream. Often carry high fees, surrender charges, and limited growth potential. Best considered only after fully maxing all tax-advantaged retirement accounts.' },
+};
+function getInvMeta(inv, grp) {
+  if (DESCS[inv.id]) return DESCS[inv.id];
+  if (grp === 'edu') {
+    return inv.id.endsWith('p')
+      ? { icon:'🎓', desc:'Tax-free growth for qualified education expenses (tuition, room & board, fees). State income tax deduction may apply on contributions. Unused funds can now be rolled to a Roth IRA — up to $35K lifetime per beneficiary.' }
+      : { icon:'📊', desc:'Flexible taxable investment account for college savings with no contribution caps or withdrawal restrictions. Parent-owned assets affect FAFSA financial aid eligibility less than student-owned accounts.' };
+  }
+  return { icon:'💰', desc:'' };
+}
+
+// ════════════════════════════════════════════════════════════════
+// IRS CONTRIBUTION LIMITS (2024)
+// ════════════════════════════════════════════════════════════════
+const LIMITS = {
+  't1': { annual:23000, note:'IRS max $23,000/yr  ·  Age 50+: $30,500/yr ($2,542/mo)' },
+  't2': { annual:7000,  note:'IRS max $7,000/yr  ·  Income limits may apply (MAGI-based)' },
+  't3': { annual:7000,  note:'IRS max $7,000/yr  ·  Income limits may apply (MAGI-based)' },
+  't4': { annual:4150,  note:'IRS max $4,150/yr individual  ·  $8,300/yr family plan' },
+  't5': { annual:69000, note:'IRS max $69,000/yr total  ·  Employee deferral capped at $23,000' },
+  't6': { annual:23000, note:'IRS max $23,000/yr combined w/401k  ·  ⚠ Not all employers offer Roth 401k' },
+};
+
+// ════════════════════════════════════════════════════════════════
+// MATH
+// ════════════════════════════════════════════════════════════════
+function fv(mo, bal, annRate, yrs) {
+  if (yrs <= 0) return +bal;
+  const r = annRate / 100 / 12, n = yrs * 12;
+  if (r === 0) return +bal + +mo * n;
+  return +bal * Math.pow(1+r,n) + +mo * (Math.pow(1+r,n)-1) / r;
+}
+function hor()   { return Math.max(0, S.cfg.ret - S.cfg.age); }
+function khor(k) { return Math.max(0, k.colAge - k.age); }
+
+function fmt(v) {
+  if (!isFinite(v)||isNaN(v)) return '$—';
+  const a=Math.abs(v), sg=v<0?'-':'';
+  if (a>=1e9) return sg+'$'+(a/1e9).toFixed(2)+'B';
+  if (a>=1e6) return sg+'$'+(a/1e6).toFixed(2)+'M';
+  if (a>=1e3) return sg+'$'+Math.round(a/1e3)+'K';
+  return sg+'$'+Math.round(a).toLocaleString();
+}
+
+// ════════════════════════════════════════════════════════════════
+// EDUCATION SYNC
+// ════════════════════════════════════════════════════════════════
+const GC = {
+  tax:  ['var(--tax-bg)','var(--tax)'],
+  brok: ['var(--brok-bg)','var(--brok)'],
+  edu:  ['var(--edu-bg)','var(--edu)'],
+  alt:  ['var(--alt-bg)','var(--alt)'],
+};
+
+function syncEdu() {
+  const n = S.kids.length;
+  while (S.edu.length > n) S.edu.pop();
+  for (let i = 0; i < n; i++) {
+    if (!S.edu[i]) {
+      S.edu[i] = [
+        { id:'e'+i+'m', name:'Child '+(i+1)+' – Market',   badge:'Market', en:true, mo:200, bal:5000, rate:8 },
+        { id:'e'+i+'p', name:'Child '+(i+1)+' – 529 Plan', badge:'529',    en:true, mo:200, bal:3000, rate:6 }
+      ];
+    }
+  }
+  S.edu.forEach((p,i)=>{ if(p){ p[0].name='Child '+(i+1)+' – Market'; p[1].name='Child '+(i+1)+' – 529 Plan'; } });
+}
+
+// ════════════════════════════════════════════════════════════════
+// ROW HTML  — icon left | inputs | projected | toggle right
+// ════════════════════════════════════════════════════════════════
+function rowHTML(inv, grp, h) {
+  const [bbg, bcl] = GC[grp] || ['#e5e7eb','#374151'];
+  const p    = fv(inv.mo, inv.bal, inv.rate, h);
+  const lim  = LIMITS[inv.id];
+  const over = lim && (+inv.mo * 12 > lim.annual);
+  const meta = getInvMeta(inv, grp);
+
+  // Issue 1: limit note moves into ℹ tooltip — only warn border remains
+  const moCell = `<div class="ig${over?' warn':''}"><span class="pfx">$</span><input type="number" value="${inv.mo}" min="0" oninput="upd('${inv.id}','${grp}','mo',+this.value)"></div>`;
+
+  const pvCell = `<div class="icell-r">
+    <div class="pv" id="pv-${inv.id}" style="color:${bcl}">${fmt(p)}</div>
+    ${h > 0 ? `<div class="pvnote">after ${h} yr${h!==1?'s':''}</div>` : ''}
+  </div>`;
+
+  const hasDesc = !!(meta.desc || lim);
+  const descContent = [
+    lim ? `<div style="background:#fef3c7;border:1px solid #fde68a;border-radius:5px;padding:3px 9px;font-size:11px;font-weight:700;color:#92400e;margin-bottom:6px">📋 ${lim.note}${over?' &nbsp;⚠️ Currently over limit!':''}</div>` : '',
+    meta.desc || ''
+  ].filter(Boolean).join('');
+
+  return `<div class="inv-item">
+<div class="irow${inv.en?'':' off'}" id="row-${inv.id}">
+  <div class="iico">${meta.icon}</div>
+  <div class="rname"><span class="rname-txt">${inv.name}</span><span class="bdg" style="background:${bbg};color:${bcl}">${inv.badge}</span>${hasDesc?`<span class="desc-tog${over?' warn':''}" id="dt-${inv.id}" onclick="togDesc('${inv.id}')">ℹ</span>`:''}</div>
+  ${moCell}
+  <div class="ig"><span class="pfx">$</span><input type="number" value="${inv.bal}" min="0" oninput="upd('${inv.id}','${grp}','bal',+this.value)"></div>
+  <div class="ig"><input type="number" value="${inv.rate}" min="0" max="100" step="0.5" oninput="upd('${inv.id}','${grp}','rate',+this.value)" style="padding-left:9px"></div>
+  ${pvCell}
+  <label class="tog"><input type="checkbox" ${inv.en?'checked':''} onchange="tog('${inv.id}','${grp}',this.checked)"><span class="tog-sl"></span></label>
+</div>
+${hasDesc ? `<div class="idesc" id="desc-${inv.id}" style="display:none">${descContent}</div>` : ''}
+</div>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+// DESCRIPTION TOGGLE (Issue 1)
+// ════════════════════════════════════════════════════════════════
+function togDesc(id) {
+  const d = document.getElementById('desc-'+id);
+  const t = document.getElementById('dt-'+id);
+  if (!d || !t) return;
+  const vis = d.style.display !== 'none';
+  d.style.display = vis ? 'none' : 'block';
+  t.classList.toggle('open', !vis);
+  t.textContent = vis ? 'ℹ' : '▲';
+}
+
+// ════════════════════════════════════════════════════════════════
+// RENDER SECTIONS
+// ════════════════════════════════════════════════════════════════
+const EDU_HDR = `<div class="rhdr"><span></span><span>Account</span><span>Monthly ($)</span><span>Balance ($)</span><span>Annual %</span><span class="rr">Projected</span><span class="rc">On/Off</span></div>`;
+
+function rTax()  { const h=hor(); document.getElementById('rows-tax').innerHTML  = S.tax.map(i=>rowHTML(i,'tax',h)).join(''); }
+function rBrok() { const h=hor(); document.getElementById('rows-brok').innerHTML = S.brok.map(i=>rowHTML(i,'brok',h)).join(''); }
+function rAlt()  { const h=hor(); document.getElementById('rows-alt').innerHTML  = S.alt.map(i=>rowHTML(i,'alt',h)).join(''); }
+
+function rEdu() {
+  syncEdu();
+  const el = document.getElementById('rows-edu');
+  if (!S.kids.length) { el.innerHTML='<div class="empty-edu">No children configured — set Number of Children in ⚙️ Config.</div>'; return; }
+  el.innerHTML = S.kids.map((kid,i) => {
+    const h = khor(kid), pair = S.edu[i];
+    return `<div class="cgrp">
+  <div class="cgrp-hd">
+    <div class="cgrp-title">👶 Child ${i+1} — Age ${kid.age} &nbsp;|&nbsp; College in ${Math.max(0,kid.colAge-kid.age)} yrs &nbsp;|&nbsp; Goal: ${fmt(kid.tgt)}</div>
+    <div class="cgrp-proj" id="kp-${i}"></div>
+  </div>
+  ${EDU_HDR}${rowHTML(pair[0],'edu',h)}${rowHTML(pair[1],'edu',h)}
+</div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════════════════════
+// CONFIG — STACKED CHILDREN (Issue 3)
+// ════════════════════════════════════════════════════════════════
+function rKidTabs() {
+  const body = document.getElementById('kid-body');
+  const bar  = document.getElementById('kid-tabs-bar');
+  if (bar) { bar.innerHTML = ''; bar.style.display = 'none'; }
+  if (!S.kids.length) {
+    body.innerHTML = '<div class="no-kids">Set "Number of Children" in Personal Info to configure college goals.</div>';
+    return;
+  }
+  body.innerHTML = S.kids.map((k, i) => `
+<div class="kid-item">
+  <div class="kid-item-hd">👶 Child ${i+1} <span style="font-weight:400;color:var(--muted);font-size:12px">— Current age ${k.age} · College at ${k.colAge} · ${Math.max(0,k.colAge-k.age)} yrs away</span></div>
+  <div class="kid-form">
+    <div class="cf"><label>Current Age</label><input type="number" value="${k.age}" min="0" max="22" oninput="updKid(${i},'age',+this.value)"></div>
+    <div class="cf"><label>College Start Age</label><input type="number" value="${k.colAge}" min="16" max="26" oninput="updKid(${i},'colAge',+this.value)"></div>
+    <div class="cf"><label>College Fund Target ($)</label><input type="number" value="${k.tgt}" min="0" oninput="updKid(${i},'tgt',+this.value)"></div>
+  </div>
+</div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════════════
+// TOTALS
+// ════════════════════════════════════════════════════════════════
+function updTotals() {
+  const h = hor();
+  let totMo=0, totBal=0, totProj=0;
+
+  function sumGrp(arr, gpId, useHor) {
+    let gProj = 0;
+    arr.forEach(inv => {
+      const v = fv(inv.mo, inv.bal, inv.rate, useHor !== undefined ? useHor : h);
+      if (inv.en) { gProj+=v; totMo+=+inv.mo; totBal+=+inv.bal; totProj+=v; }
+      setText('pv-'+inv.id, fmt(v));
+    });
+    setText(gpId, fmt(gProj));
+  }
+
+  sumGrp(S.tax,  'gp-tax');
+  sumGrp(S.brok, 'gp-brok');
+  sumGrp(S.alt,  'gp-alt');
+
+  let eduProj = 0;
+  S.edu.forEach((pair,i) => {
+    if (!pair || !S.kids[i]) return;
+    const kh = khor(S.kids[i]);
+    let kidProj = 0;
+    pair.forEach(inv => {
+      const v = fv(inv.mo, inv.bal, inv.rate, kh);
+      if (inv.en) { kidProj+=v; eduProj+=v; totMo+=+inv.mo; totBal+=+inv.bal; totProj+=v; }
+      setText('pv-'+inv.id, fmt(v));
+    });
+    const el = document.getElementById('kp-'+i);
+    if (el) {
+      const pct = S.kids[i].tgt > 0 ? Math.round(kidProj/S.kids[i].tgt*100) : 0;
+      el.textContent = `${fmt(kidProj)} / ${fmt(S.kids[i].tgt)} (${pct}%)`;
+    }
+  });
+  setText('gp-edu', fmt(eduProj));
+
+  const ssCapEq = S.cfg.ss > 0 ? (S.cfg.ss * 12) / (S.cfg.wr / 100) : 0;
+  const adjTgt  = Math.max(0, S.cfg.tgt - ssCapEq);
+  const gap     = adjTgt - totProj;
+  const gapTxt  = gap >= 0 ? '-'+fmt(gap) : '+'+fmt(-gap);
+  const gapCls  = gap > 0  ? 'neg' : 'pos';
+
+  setText('b-mo',   fmt(totMo));
+  setText('b-bal',  fmt(totBal));
+  setText('b-proj', fmt(totProj));
+  setEl('b-gap',    gapTxt, 'bst-val '+gapCls);
+  setText('k-mo',   fmt(totMo));
+  setText('k-proj', fmt(totProj));
+  setText('k-tgt',  fmt(S.cfg.tgt));
+  setEl('k-gap',    gapTxt, 'kpi-val '+gapCls);
+  if (document.getElementById('pg-res')?.classList.contains('on')) renderResults();
+  if (document.getElementById('pg-cap')?.classList.contains('on')) updCapDynamic();
+  if (document.getElementById('pg-wd')?.classList.contains('on'))  updWdDynamic();
+}
+
+function setText(id,t){ const e=document.getElementById(id); if(e) e.textContent=t; }
+function setEl(id,t,cls){ const e=document.getElementById(id); if(e){e.textContent=t;e.className=cls;} }
+
+// ════════════════════════════════════════════════════════════════
+// EVENT HANDLERS
+// ════════════════════════════════════════════════════════════════
+function findInv(id, grp) {
+  if (grp==='tax')  return S.tax.find(x=>x.id===id);
+  if (grp==='brok') return S.brok.find(x=>x.id===id);
+  if (grp==='alt')  return S.alt.find(x=>x.id===id);
+  if (grp==='edu')  { for (const p of S.edu){ if(!p) continue; for (const v of p) if(v.id===id) return v; } }
+  return null;
+}
+
+function tog(id, grp, en) {
+  const inv = findInv(id,grp); if (!inv) return;
+  inv.en = en;
+  const row = document.getElementById('row-'+id);
+  if (row) row.classList.toggle('off', !en);
+  updTotals(); saveState();
+}
+
+function upd(id, grp, field, val) {
+  const inv = findInv(id,grp); if (!inv) return;
+  inv[field] = val;
+  let h = hor();
+  if (grp==='edu') { for (let i=0;i<S.edu.length;i++) { if(S.edu[i]&&S.edu[i].some(x=>x.id===id)){h=khor(S.kids[i]);break;} } }
+  setText('pv-'+id, fmt(fv(inv.mo,inv.bal,inv.rate,h)));
+  updTotals(); saveState();
+}
+
+function onCfg() {
+  S.cfg.age = +document.getElementById('c-age').value  || 35;
+  S.cfg.ret = +document.getElementById('c-ret').value  || 65;
+  S.cfg.tgt = +document.getElementById('c-tgt').value  || 2e6;
+  S.cfg.inf = +document.getElementById('c-inf').value  || 3;
+  S.cfg.ss  = +document.getElementById('c-ss').value   || 0;
+  S.cfg.wr  = +document.getElementById('c-wr').value   || 4;
+  document.getElementById('c-hor').value = hor()+' years';
+  renderAll(); saveState();
+}
+
+function onKids() {
+  const n = Math.max(0, +document.getElementById('c-nkids').value || 0);
+  S.cfg.nkids = n;
+  while (S.kids.length < n) S.kids.push({age:5,colAge:18,tgt:200000});
+  while (S.kids.length > n) S.kids.pop();
+  while (S.edu.length  > n) S.edu.pop();
+  rEdu(); rKidTabs(); updTotals(); saveState();
+}
+
+function updKid(i, field, val) {
+  S.kids[i][field] = val;
+  rEdu(); updTotals(); saveState();
+}
+
+function setPr(amt, btn) {
+  S.cfg.tgt = amt;
+  document.getElementById('c-tgt').value = amt;
+  document.querySelectorAll('.pr').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  updTotals(); saveState();
+}
+
+function showTab(id, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('on');
+  btn.classList.add('on');
+  if (id === 'res')  renderResults();
+  if (id === 'cap')  rCap();
+  if (id === 'wd')   rWd();
+  if (id === 'help') rHelp();
+}
+
+// ════════════════════════════════════════════════════════════════
+// WITHDRAWAL TAB
+// ════════════════════════════════════════════════════════════════
+function yearsToDeplete(P, wdPct, grPct) {
+  if (P <= 0 || wdPct <= 0) return wdPct <= 0 ? Infinity : 0;
+  const w = P * wdPct / 100, r = grPct / 100;
+  if (r <= 0) return w > 0 ? P / w : Infinity;
+  if (r * P >= w) return Infinity;                          // grows faster than drawn
+  return Math.log(w / (w - r * P)) / Math.log(1 + r);     // classic PV annuity formula
+}
+
+function portfolioAt(P, wdPct, grPct, years) {
+  const w = P * wdPct / 100, r = grPct / 100;
+  if (r === 0) return Math.max(0, P - w * years);
+  return Math.max(0, P * Math.pow(1+r, years) - w * (Math.pow(1+r, years) - 1) / r);
+}
+
+function onWd(field, val)   { S.wd[field] = val;           updWdDynamic(); saveState(); }
+function onWdExp(key, val)  { S.wd.retExp[key] = val;      updWdDynamic(); saveState(); }
+function onWdOvr(key, val)  { S.wd[key] = val === '' ? null : +val; updWdDynamic(); saveState(); }
+
+function rWd() {
+  const el = document.getElementById('pg-wd');
+  if (!el || !el.classList.contains('on')) return;
+  const wd = S.wd;
+  const retExpDefs = [
+    ['housing','🏠 Housing / Mortgage'],['healthcare','🏥 Healthcare'],['transport','🚗 Transport'],
+    ['food','🛒 Food / Groceries'],['utilities','⚡ Utilities'],['insurance','🛡️ Insurance'],
+    ['childcare','👶 Childcare / School'],['leisure','🎭 Leisure'],['other','📦 Other'],
+  ];
+  el.innerHTML = `
+<div class="wd-card">
+  <h3>⚙️ Withdrawal Settings</h3>
+  <div class="cap-row">
+    <div><div class="cap-label">Withdrawal Rate (%)</div><div class="ig"><input type="number" value="${wd.rate}" min="1" max="20" step="0.5" oninput="onWd('rate',+this.value)" style="padding-left:9px"></div></div>
+    <div><div class="cap-label">Post-Retirement Portfolio Growth (%)</div><div class="ig"><input type="number" value="${wd.growth}" min="0" max="20" step="0.5" oninput="onWd('growth',+this.value)" style="padding-left:9px"></div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+    <div>
+      <div class="cap-label" style="font-size:10px">Fed Tax Override <span style="font-weight:400;color:var(--muted)">(% · blank=auto)</span></div>
+      <div class="ig"><input type="number" value="${wd.fedTaxOvr??''}" min="0" max="50" step="0.1" placeholder="Auto" oninput="onWdOvr('fedTaxOvr',this.value)" style="padding-left:9px"><span style="margin-left:4px;font-size:12px;color:var(--muted)">%</span></div>
+    </div>
+    <div>
+      <div class="cap-label" style="font-size:10px">State Tax Override <span style="font-weight:400;color:var(--muted)">(% · blank=0)</span></div>
+      <div class="ig"><input type="number" value="${wd.stateTaxOvr??''}" min="0" max="20" step="0.1" placeholder="0" oninput="onWdOvr('stateTaxOvr',this.value)" style="padding-left:9px"><span style="margin-left:4px;font-size:12px;color:var(--muted)">%</span></div>
+    </div>
+    <div>
+      <div class="cap-label" style="font-size:10px">FICA / Other Override <span style="font-weight:400;color:var(--muted)">(% · blank=0)</span></div>
+      <div class="ig"><input type="number" value="${wd.ficaOvr??''}" min="0" max="20" step="0.1" placeholder="0" oninput="onWdOvr('ficaOvr',this.value)" style="padding-left:9px"><span style="margin-left:4px;font-size:12px;color:var(--muted)">%</span></div>
+    </div>
+  </div>
+  <div class="cap-note" style="margin-top:8px">SS/pension (${fmt(S.cfg.ss)}/mo) and inflation (${S.cfg.inf}%) are from Config. Tax overrides replace the auto-calculated rates in the income waterfall below. State and FICA add on top of federal (auto or override).</div>
+</div>
+<div id="wd-kpi-wrap"></div>
+<div id="wd-timeline"></div>
+<div class="cap-top" style="margin-bottom:0">
+  <div class="wd-card" style="margin-bottom:0">
+    <h3>💸 After-Tax Income vs Inflation-Adjusted Expenses</h3>
+    <div id="wd-exp-cmp"></div>
+  </div>
+  <div class="wd-card" style="margin-bottom:0">
+    <h3>✏️ Retirement Monthly Budget <span style="font-size:10px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0">enter today's values — inflation adjustment shown</span></h3>
+    <div style="display:grid;grid-template-columns:160px 118px 118px 1fr 50px;gap:8px;padding:4px 0 7px;border-bottom:2px solid var(--border);margin-bottom:2px">
+      <div></div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)">Today's Budget</div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--alt)">At Retirement ↑</div>
+      <div></div><div></div>
+    </div>
+    <div class="exp-grid">
+      ${retExpDefs.map(([k,l]) => `<div style="display:grid;grid-template-columns:160px 118px 118px 1fr 50px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
+        <div class="exp-lbl">${l}</div>
+        <div class="ig"><span class="pfx">$</span><input type="number" value="${wd.retExp[k]||0}" min="0" oninput="onWdExp('${k}',+this.value)"></div>
+        <div id="wd-inf-${k}" style="font-size:13px;font-weight:700;color:var(--alt);padding:5px 0 5px 2px">—</div>
+        <div class="exp-bar-wrap"><div class="exp-bar-fill" id="wd-bar-${k}"></div></div>
+        <div class="exp-pct" id="wd-pct-${k}">0%</div>
+      </div>`).join('')}
+      <div style="display:grid;grid-template-columns:160px 118px 118px 1fr 50px;gap:8px;align-items:center;padding:10px 0 0;border-top:2px solid var(--border);margin-top:4px">
+        <div class="exp-lbl" style="font-weight:700">Retirement Total</div>
+        <div id="wd-ret-total" style="font-size:14px;font-weight:700;color:var(--text)">—</div>
+        <div id="wd-ret-inf-total" style="font-size:13px;font-weight:700;color:var(--alt)">—</div>
+        <div></div>
+        <div id="wd-ret-pct" class="exp-pct"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="wd-tax" style="margin-top:14px"></div>
+<div id="wd-sust" style="margin-top:14px"></div>`;
+  updWdDynamic();
+}
+
+function updWdDynamic() {
+  const el = document.getElementById('pg-wd');
+  if (!el || !el.classList.contains('on')) return;
+  const wd = S.wd;
+  const fmtN = v => {
+    if (!isFinite(v)||isNaN(v)) return '$—';
+    const a=Math.abs(v), sg=v<0?'-':'';
+    if(a>=1e6) return sg+'$'+(a/1e6).toFixed(2)+'M';
+    return sg+'$'+Math.round(a).toLocaleString();
+  };
+
+  const h   = hor();
+  const inf = S.cfg.inf;
+  const ss  = S.cfg.ss;
+
+  const portfolio = [...S.tax,...S.brok,...S.alt].filter(i=>i.en)
+    .reduce((s,inv) => s + fv(inv.mo, inv.bal, inv.rate, h), 0);
+
+  const wdMo      = portfolio * wd.rate / 100 / 12;
+  const totalMo   = wdMo + ss;
+  const depYrs    = yearsToDeplete(portfolio, wd.rate, wd.growth);
+  const isNomSust = !isFinite(depYrs) || depYrs > 200;
+  const realRet   = wd.growth - inf;
+  const isRealSust = realRet >= wd.rate;
+
+  // ── RETIREMENT TAX — computed once, used in KPIs + cmpEl + taxEl
+  const tx          = calcRetirementTax(portfolio, wd.rate, ss);
+  const TX_GROWTH   = 0.5;
+  const futureAddPP = Math.min(TX_GROWTH * h, 15);
+  const autoFedRate = tx ? tx.effRate : 0;
+  const fedRate     = wd.fedTaxOvr    != null ? wd.fedTaxOvr    : autoFedRate;
+  const stateRate   = wd.stateTaxOvr  != null ? wd.stateTaxOvr  : 0;
+  const ficaRate    = wd.ficaOvr      != null ? wd.ficaOvr      : 0;
+  const curEffRate  = fedRate + stateRate + ficaRate;
+  const futEffRate  = Math.min(curEffRate + futureAddPP, 50);
+  const futureMoTax = totalMo * futEffRate / 100;
+  const afterTaxMo  = Math.max(0, totalMo - futureMoTax);
+
+  // ── KPIs
+  const kw = document.getElementById('wd-kpi-wrap');
+  if (kw) kw.innerHTML = `
+<div class="wd-card">
+  <h3>📊 Retirement Income Summary · Age ${S.cfg.ret} · ${fmt(portfolio)} Portfolio</h3>
+  <div class="wd-kpis">
+    <div class="wd-kpi">
+      <div class="wd-kpi-lbl">Portfolio at Retirement</div>
+      <div class="wd-kpi-val">${fmt(portfolio)}</div>
+      <div class="wd-kpi-sub">from ${[...S.tax,...S.brok,...S.alt].filter(i=>i.en).length} active investments</div>
+    </div>
+    <div class="wd-kpi">
+      <div class="wd-kpi-lbl">Monthly from Portfolio</div>
+      <div class="wd-kpi-val" style="color:var(--tax)">${fmtN(wdMo)}</div>
+      <div class="wd-kpi-sub">${wd.rate}% withdrawal rate / 12</div>
+    </div>
+    <div class="wd-kpi">
+      <div class="wd-kpi-lbl">SS / Pension Income</div>
+      <div class="wd-kpi-val" style="color:var(--brok)">${fmtN(ss)}</div>
+      <div class="wd-kpi-sub">supplements portfolio draws</div>
+    </div>
+    <div class="wd-kpi" style="background:${isNomSust?'#ecfdf5':'#fff7ed'};border-color:${isNomSust?'#6ee7b7':'#fcd34d'}">
+      <div class="wd-kpi-lbl">Total Monthly Income</div>
+      <div class="wd-kpi-val" style="color:${isNomSust?'var(--tax)':'#d97706'}">${fmtN(totalMo)}</div>
+      <div class="wd-kpi-sub">${isNomSust?'♾️ Portfolio sustainable':'⚠️ Depletes in ~'+Math.round(depYrs)+' yrs'}</div>
+    </div>
+  </div>
+</div>`;
+
+  // ── TIMELINE
+  const tlEl = document.getElementById('wd-timeline');
+  if (tlEl) {
+    const maxYrs = 45;
+    const pct    = isNomSust ? 100 : Math.min(99, depYrs / maxYrs * 100);
+    const milYrs = [5, 10, 15, 20, 25, 30, 35, 40];
+    const msHTML = milYrs.map(y => {
+      const p = portfolioAt(portfolio, wd.rate, wd.growth, y);
+      return `<div class="wd-ms-chip${p<=0?' dep':''}">
+        <div class="wd-ms-yr">Yr ${y}</div>
+        <div class="wd-ms-val">${p<=0?'Depleted':fmtN(p)}</div>
+      </div>`;
+    }).join('');
+
+    const barInner = isNomSust
+      ? `<div style="position:absolute;inset:0;background:linear-gradient(90deg,#059669,#34d399);border-radius:6px"></div>
+         <div style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:#fff">♾️ Grows Forever</div>`
+      : `<div style="position:absolute;left:0;top:0;height:100%;width:${pct}%;background:var(--tax);border-radius:${pct<99?'6px 0 0 6px':'6px'};min-width:4px"></div>
+         <div style="position:absolute;left:${pct}%;top:0;height:100%;width:${100-pct}%;background:#fecaca;border-radius:${pct>1?'0 6px 6px 0':'6px'}"></div>
+         <div style="position:absolute;left:${pct}%;transform:translateX(-50%);bottom:calc(100% + 4px);font-size:11px;font-weight:700;color:#dc2626;white-space:nowrap">▼ Yr ${Math.round(depYrs)} · Age ${Math.round(S.cfg.ret+depYrs)}</div>`;
+
+    tlEl.innerHTML = `
+<div class="wd-card">
+  <h3>📅 Portfolio Depletion Timeline · ${wd.rate}% Withdrawal · ${wd.growth}% Growth</h3>
+  <div style="font-size:12px;font-weight:700;margin-bottom:18px;color:${isNomSust?'var(--tax)':'#dc2626'}">
+    ${isNomSust
+      ? `✅ Portfolio grows or stays stable — growth (${wd.growth}%) ≥ withdrawal (${wd.rate}%)`
+      : `⚠️ Portfolio depletes at year ${Math.round(depYrs)} (age ${Math.round(S.cfg.ret+depYrs)}) — withdrawal (${wd.rate}%) > growth (${wd.growth}%)`}
+  </div>
+  <div style="position:relative;height:22px;background:#f1f5f9;border-radius:6px;margin-bottom:10px">
+    ${barInner}
+  </div>
+  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:16px">
+    <span>Age ${S.cfg.ret} · Now</span><span>Age ${S.cfg.ret+15} · Yr 15</span><span>Age ${S.cfg.ret+30} · Yr 30</span><span>Age ${S.cfg.ret+45}+ · Yr 45</span>
+  </div>
+  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px">Portfolio Value at Milestones</div>
+  <div class="wd-ms-row">${msHTML}</div>
+  <div class="cap-note" style="margin-top:14px">
+    Real return = ${wd.growth}% growth − ${inf}% inflation = <b style="color:${realRet>=0?'var(--tax)':'#dc2626'}">${realRet.toFixed(1)}%</b> &nbsp;·&nbsp;
+    ${isRealSust
+      ? `✅ Real return (${realRet.toFixed(1)}%) ≥ withdrawal rate (${wd.rate}%) — purchasing power maintained indefinitely.`
+      : realRet > 0
+        ? `⚠️ Withdrawal rate (${wd.rate}%) exceeds real return (${realRet.toFixed(1)}%) — portfolio erodes in real (inflation-adjusted) terms even if it grows nominally.`
+        : `🔴 Negative real return — inflation exceeds portfolio growth. Portfolio shrinks in real terms before any withdrawals.`}
+  </div>
+</div>`;
+  }
+
+  // ── EXPENSE COMPARISON
+  const EXP_KEYS = ['housing','healthcare','transport','food','utilities','insurance','childcare','leisure','other'];
+  const capExp    = EXP_KEYS.reduce((s,k)=>s+(S.cap.exp[k]||0), 0);
+  const retExp    = EXP_KEYS.reduce((s,k)=>s+(wd.retExp[k]||0), 0);
+  const infMult    = Math.pow(1 + inf/100, h);
+  const inflatedExp = capExp * infMult;
+  const retExpInf  = retExp * infMult;
+  const freeCash   = afterTaxMo - retExpInf;
+
+  const cmpEl = document.getElementById('wd-exp-cmp');
+  if (cmpEl) {
+    const surplus = freeCash >= 0;
+    const budgetPct = afterTaxMo > 0 ? Math.min(100, retExpInf / afterTaxMo * 100) : 0;
+    cmpEl.innerHTML = `
+<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:12px">
+  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:12px">Income Waterfall</div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+    <div style="flex:1;font-size:13px;font-weight:600">📊 Portfolio Withdrawal</div>
+    <div style="font-size:14px;font-weight:700;color:var(--tax)">${fmtN(wdMo)}/mo</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <div style="flex:1;font-size:13px;font-weight:600">🏛 Social Security / Pension</div>
+    <div style="font-size:14px;font-weight:700;color:var(--brok)">${fmtN(ss)}/mo</div>
+  </div>
+  <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;align-items:center;gap:8px;margin-bottom:12px">
+    <div style="flex:1;font-size:13px;font-weight:700">Gross Monthly Income</div>
+    <div style="font-size:16px;font-weight:700">${fmtN(totalMo)}/mo</div>
+  </div>
+  <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 12px;margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+      <div style="font-size:13px;font-weight:700;color:#dc2626">− Estimated Future Taxes</div>
+      <div style="font-size:15px;font-weight:700;color:#dc2626">−${fmtN(futureMoTax)}/mo</div>
+    </div>
+    <div style="font-size:11px;color:#9b1c1c;line-height:1.5">
+      ${wd.fedTaxOvr!=null||wd.stateTaxOvr!=null||wd.ficaOvr!=null
+        ? `Custom rates — Fed ${fedRate.toFixed(1)}%${stateRate?` + State ${stateRate.toFixed(1)}%`:''}${ficaRate?` + FICA/Other ${ficaRate.toFixed(1)}%`:''} = ${curEffRate.toFixed(1)}% base`
+        : `Auto: Fed ${autoFedRate.toFixed(1)}%${stateRate?` + State ${stateRate.toFixed(1)}%`:''}${ficaRate?` + FICA ${ficaRate.toFixed(1)}%`:''} = ${curEffRate.toFixed(1)}% base`
+      } + ${futureAddPP.toFixed(1)} pp growth trend (${h} yrs × 0.5 pp/yr) = <b>${futEffRate.toFixed(1)}%</b> projected future rate.
+    </div>
+  </div>
+  <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#059669">After-Tax Monthly Income</div>
+      <div style="font-size:28px;font-weight:700;color:#059669;margin-top:3px">${fmtN(afterTaxMo)}/mo</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:12px;color:var(--muted)">${fmtN(afterTaxMo * 12)}/yr after taxes</div>
+      <div style="font-size:11px;color:var(--muted)">${futEffRate.toFixed(1)}% projected effective rate</div>
+    </div>
+  </div>
+</div>
+<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:12px">
+  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px">Retirement Budget vs After-Tax Income</div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+    <div>
+      <div style="font-size:13px;font-weight:600">✏️ Your Retirement Budget (Inflation-Adjusted)</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">Today ${fmtN(retExp)}/mo × ${infMult.toFixed(2)} (${h} yrs @ ${inf}% inflation) = at-retirement cost</div>
+    </div>
+    <div style="text-align:right;flex-shrink:0;margin-left:12px">
+      <div style="font-size:16px;font-weight:700;color:var(--alt)">${fmtN(retExpInf)}/mo</div>
+    </div>
+  </div>
+  <div class="pbar-light" style="margin-bottom:4px">
+    <div class="pbar-light-fill" style="width:${budgetPct}%;background:${surplus?'var(--tax)':'#dc2626'}"></div>
+  </div>
+  <div class="pbar-light-pct">${budgetPct.toFixed(1)}% of after-tax income consumed by retirement budget</div>
+</div>
+<div style="background:${surplus?'linear-gradient(135deg,#ecfdf5,#d1fae5)':'linear-gradient(135deg,#fef2f2,#fee2e2)'};border:2px solid ${surplus?'#6ee7b7':'#fca5a5'};border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center">
+  <div>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:${surplus?'#059669':'#dc2626'}">${surplus?'Free Cash After Expenses':'Monthly Shortfall'}</div>
+    <div style="font-size:30px;font-weight:700;color:${surplus?'#059669':'#dc2626'};margin-top:4px;margin-bottom:6px">${surplus?'+':''}${fmtN(freeCash)}/mo</div>
+    <div style="font-size:11px;color:${surplus?'#065f46':'#991b1b'}">${surplus?'After-tax income remaining after all inflation-adjusted retirement expenses — available for travel, healthcare buffer, or gifts.':'Monthly shortfall at retirement. Consider increasing contributions, trimming retirement budget, or delaying retirement by a few years.'}</div>
+  </div>
+  <div style="font-size:40px;margin-left:16px">${surplus?'✅':'⚠️'}</div>
+</div>`;
+  }
+
+  // ── RETIREMENT EXPENSE BARS + INFLATION COLUMN (Issue 2)
+  EXP_KEYS.forEach(k => {
+    const pct = retExp > 0 ? ((wd.retExp[k]||0) / retExp * 100) : 0;
+    const b   = document.getElementById('wd-bar-'+k);
+    const p   = document.getElementById('wd-pct-'+k);
+    const iv  = document.getElementById('wd-inf-'+k);
+    if (b)  b.style.width = Math.min(100,pct)+'%';
+    if (p)  p.textContent = pct.toFixed(0)+'%';
+    if (iv) iv.textContent = fmtN((wd.retExp[k]||0) * infMult)+'/mo';
+  });
+  const rt  = document.getElementById('wd-ret-total');
+  const rp  = document.getElementById('wd-ret-pct');
+  const rit = document.getElementById('wd-ret-inf-total');
+  if (rt)  rt.textContent  = fmtN(retExp)+'/mo';
+  if (rp)  rp.textContent  = afterTaxMo>0?(retExpInf/afterTaxMo*100).toFixed(1)+'% of after-tax income':'—';
+  if (rit) rit.textContent = fmtN(retExp * infMult)+'/mo';
+
+  // ── RETIREMENT TAX BREAKDOWN (Issue 2)
+  const taxEl = document.getElementById('wd-tax');
+  if (taxEl) {
+    const fmtPct = v => v.toFixed(1)+'%';
+    const srcRow = (lbl, sub, val, color) =>
+      `<div class="wd-src-row"><div><div style="font-size:13px;font-weight:700">${lbl}</div><div style="font-size:11px;color:var(--muted)">${sub}</div></div><div style="font-weight:700;color:${color||'var(--text)'}">${fmtN(val)}/yr</div></div>`;
+
+    const portShare = n => tx.totalPort > 0 ? (n/tx.totalPort*100).toFixed(0)+'%' : '0%';
+    const srcBreakRows = [
+      tx.preTaxVal > 0 ? srcRow('Pre-Tax (401k / Solo 401k)', `${portShare(tx.preTaxVal)} of portfolio → fully taxable as ordinary income`, tx.preTaxWd, '#dc2626') : '',
+      tx.rothVal   > 0 ? srcRow('Roth (IRA / Roth 401k)', `${portShare(tx.rothVal)} of portfolio → 100% tax-free qualified withdrawals`, tx.annWd*(tx.rothVal/tx.totalPort), 'var(--tax)') : '',
+      tx.hsaVal    > 0 ? srcRow('HSA', `${portShare(tx.hsaVal)} of portfolio → tax-free for medical; ordinary income for non-medical`, tx.annWd*(tx.hsaVal/tx.totalPort), 'var(--tax)') : '',
+      tx.brokVal   > 0 ? srcRow('Brokerage', `${portShare(tx.brokVal)} of portfolio → long-term capital gains rates apply`, tx.brokWd, 'var(--brok)') : '',
+      tx.altVal    > 0 ? srcRow('Alternatives', `${portShare(tx.altVal)} of portfolio → capital gains / ordinary income mix`, tx.altWd, 'var(--alt)') : '',
+    ].filter(Boolean).join('');
+
+    const ssTaxLabel = tx.ssTaxPct === 0 ? '0% taxable (below threshold)' : tx.ssTaxPct === 0.5 ? '50% taxable (provisional income $32–44K MFJ)' : '85% taxable (provisional income >$44K MFJ)';
+
+    taxEl.innerHTML = `
+<div class="wd-card">
+  <h3>💸 Retirement Tax Breakdown · Estimated After-Tax Income</h3>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px">
+    <div class="wd-kpi">
+      <div class="wd-kpi-lbl">Gross Withdrawal</div>
+      <div class="wd-kpi-val">${fmtN(tx.annWd)}</div>
+      <div class="wd-kpi-sub">${wd.rate}% of ${fmtN(portfolio)}/yr</div>
+    </div>
+    <div class="wd-kpi" style="background:#fef2f2;border-color:#fecaca">
+      <div class="wd-kpi-lbl">Estimated Tax Owed</div>
+      <div class="wd-kpi-val" style="color:#dc2626">${fmtN(tx.totalTax)}</div>
+      <div class="wd-kpi-sub">${fmtPct(tx.effRate)} effective rate</div>
+    </div>
+    <div class="wd-kpi" style="background:#ecfdf5;border-color:#6ee7b7">
+      <div class="wd-kpi-lbl">After-Tax Annual</div>
+      <div class="wd-kpi-val" style="color:var(--tax)">${fmtN(tx.annAfterTax)}</div>
+      <div class="wd-kpi-sub">withdrawal + SS − all taxes</div>
+    </div>
+    <div class="wd-kpi" style="background:#ecfdf5;border-color:#6ee7b7">
+      <div class="wd-kpi-lbl">After-Tax Monthly</div>
+      <div class="wd-kpi-val" style="color:var(--tax)">${fmtN(tx.moAfterTax)}</div>
+      <div class="wd-kpi-sub">${fmtN(tx.annAfterTax)}/yr ÷ 12</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px">Withdrawal Sources</div>
+      ${srcBreakRows}
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px">Tax Calculation Detail</div>
+      <div class="wd-src-row"><div><div style="font-weight:700">Pre-Tax Withdrawals</div><div style="font-size:11px;color:var(--muted)">taxed as ordinary income</div></div><div style="font-weight:700;color:#dc2626">${fmtN(tx.preTaxWd)}/yr</div></div>
+      <div class="wd-src-row"><div><div style="font-weight:700">SS Provisional Income</div><div style="font-size:11px;color:var(--muted)">${ssTaxLabel}</div></div><div style="font-weight:700;color:#dc2626">${fmtN(tx.ssTaxableAnn)}/yr taxable</div></div>
+      <div class="wd-src-row"><div><div style="font-weight:700">Ordinary Income Tax</div><div style="font-size:11px;color:var(--muted)">${fmtN(tx.ordinaryIncome)}/yr · 2024 brackets</div></div><div style="font-weight:700;color:#dc2626">${fmtN(tx.fedTax)}/yr</div></div>
+      <div class="wd-src-row"><div><div style="font-weight:700">Capital Gains Tax</div><div style="font-size:11px;color:var(--muted)">${fmtN(tx.gainsTaxed)}/yr of gains taxed at 15%</div></div><div style="font-weight:700;color:#dc2626">${fmtN(tx.cgTax)}/yr</div></div>
+      <div class="wd-src-row" style="border-top:2px solid var(--border);padding-top:10px;margin-top:4px"><div><div style="font-weight:700">Total Tax Burden</div><div style="font-size:11px;color:var(--muted)">${fmtPct(tx.effRate)} effective rate on gross income</div></div><div style="font-size:16px;font-weight:700;color:#dc2626">${fmtN(tx.totalTax)}/yr</div></div>
+    </div>
+  </div>
+  <div class="cap-note" style="margin-top:14px">
+    ⚠️ <b>Estimate only.</b> Assumes proportional withdrawals from each account type, 2024 federal brackets (filing: ${S.cap.filing?.toUpperCase()||'MFJ'}), no state tax on retirement income, and 85% long-term gains for brokerage. Actual tax depends on withdrawal sequencing strategy and individual circumstances.
+  </div>
+</div>`;
+  }
+
+  // ── SUSTAINABILITY TABLE
+  const sustEl = document.getElementById('wd-sust');
+  if (!sustEl) return;
+  const rates  = [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 10];
+  const rowsHTML = rates.map(r => {
+    const mo      = portfolio * r / 100 / 12;
+    const totMo   = mo + ss;
+    const yrs     = yearsToDeplete(portfolio, r, wd.growth);
+    const rReal   = wd.growth - inf;
+    const realS   = rReal >= r;
+    const nomS    = wd.growth >= r;
+    const isCur   = Math.abs(r - wd.rate) < 0.01;
+
+    let status, statusColor, durationTxt;
+    if (realS)        { status = '♾️ Perpetual';  statusColor = '#059669'; durationTxt = '♾️ Forever'; }
+    else if (nomS)    { status = '✅ Long-term';   statusColor = '#0ea5e9'; durationTxt = '♾️ Nominal'; }
+    else if (yrs>=40) { status = '🟢 40+ years';  statusColor = '#059669'; durationTxt = '40+ yrs'; }
+    else if (yrs>=30) { status = '🟡 30+ years';  statusColor = '#ca8a04'; durationTxt = Math.round(yrs)+' yrs'; }
+    else if (yrs>=20) { status = '🟠 20+ years';  statusColor = '#ea580c'; durationTxt = Math.round(yrs)+' yrs'; }
+    else              { status = '🔴 < 20 years'; statusColor = '#dc2626'; durationTxt = Math.round(yrs)+' yrs'; }
+
+    return `<tr${isCur?' class="wd-sust-cur"':''}>
+  <td style="font-weight:700;color:${isCur?'var(--brok)':'var(--text)'}">${r}%${isCur?' ◀ current':''}</td>
+  <td style="font-weight:700">${fmtN(mo)}<span style="color:var(--muted);font-weight:400">/mo</span></td>
+  <td style="font-weight:700">${fmtN(totMo)}<span style="color:var(--muted);font-weight:400">/mo</span></td>
+  <td style="font-weight:700">${durationTxt}</td>
+  <td style="font-weight:700;color:${statusColor}">${status}</td>
+</tr>`;
+  }).join('');
+
+  sustEl.innerHTML = `
+<div class="wd-card" style="margin-bottom:0">
+  <h3>📊 Savings Sustainability Analysis · ${fmtN(portfolio)} Portfolio · ${wd.growth}% Growth · ${inf}% Inflation</h3>
+  <div class="cap-note" style="margin-bottom:14px">
+    <b>♾️ Perpetual</b> = real return (${wd.growth}% − ${inf}%) = ${realRet.toFixed(1)}% ≥ withdrawal rate → purchasing power preserved forever. &nbsp;
+    <b>✅ Long-term</b> = nominal growth ≥ rate → grows in dollar terms but erodes vs inflation. &nbsp;
+    Rates below ${realRet.toFixed(1)}% (real return) guarantee perpetual sustainability at current growth assumptions.
+  </div>
+  <table class="wd-sust-tbl">
+    <thead><tr>
+      <th>Withdrawal Rate</th><th>From Portfolio</th><th>Total (incl. SS)</th><th>Lasts</th><th>Assessment</th>
+    </tr></thead>
+    <tbody>${rowsHTML}</tbody>
+  </table>
+</div>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+// CAPACITY TAB
+// ════════════════════════════════════════════════════════════════
+function calcFedTax(gross, filing) {
+  const STD = { single:14600, mfj:29200, hoh:21900 };
+  const BR  = {
+    single: [[11600,.10],[47150,.12],[100525,.22],[191950,.24],[243725,.32],[609350,.35],[Infinity,.37]],
+    mfj:    [[23200,.10],[94300,.12],[201050,.22],[383900,.24],[487450,.32],[731200,.35],[Infinity,.37]],
+    hoh:    [[16550,.10],[63100,.12],[100500,.22],[191950,.24],[243700,.32],[609350,.35],[Infinity,.37]],
+  };
+  let taxable = Math.max(0, gross - (STD[filing]||STD.single));
+  let tax = 0, prev = 0;
+  for (const [lim, rate] of (BR[filing]||BR.single)) {
+    if (taxable <= prev) break;
+    tax += (Math.min(taxable, lim) - prev) * rate;
+    prev = lim;
+  }
+  return tax;
+}
+function calcFICA(inc) {
+  return Math.min(inc, 168600) * 0.062 + inc * 0.0145;
+}
+
+// ════════════════════════════════════════════════════════════════
+// RETIREMENT TAX ESTIMATOR (Issue 2)
+// ════════════════════════════════════════════════════════════════
+function calcRetirementTax(portfolio, wdRate, ss) {
+  const h = hor();
+  const preTaxIds = new Set(['t1','t5']);
+  const rothIds   = new Set(['t2','t3','t6']);
+  const hsaIds    = new Set(['t4']);
+
+  let preTaxVal=0, rothVal=0, hsaVal=0, brokVal=0, altVal=0;
+  S.tax.filter(i=>i.en).forEach(inv => {
+    const v = fv(inv.mo, inv.bal, inv.rate, h);
+    if (preTaxIds.has(inv.id))      preTaxVal += v;
+    else if (rothIds.has(inv.id))   rothVal   += v;
+    else if (hsaIds.has(inv.id))    hsaVal    += v;
+  });
+  S.brok.filter(i=>i.en).forEach(inv => { brokVal += fv(inv.mo, inv.bal, inv.rate, h); });
+  S.alt.filter(i=>i.en).forEach(inv => { altVal   += fv(inv.mo, inv.bal, inv.rate, h); });
+
+  const totalPort = Math.max(1, preTaxVal + rothVal + hsaVal + brokVal + altVal);
+  const annWd     = portfolio * wdRate / 100;
+  const ssAnn     = ss * 12;
+  const filing    = S.cap.filing || 'mfj';
+
+  // Proportional withdrawals
+  const preTaxWd = annWd * (preTaxVal / totalPort);
+  const brokWd   = annWd * (brokVal   / totalPort);
+  const altWd    = annWd * (altVal    / totalPort);
+
+  // SS taxability: provisional income = AGI + half of SS
+  const provIncome = preTaxWd + brokWd * 0.15 + ssAnn * 0.5;
+  let ssTaxPct = 0;
+  if (filing === 'mfj') { if (provIncome > 44000) ssTaxPct=0.85; else if (provIncome > 32000) ssTaxPct=0.5; }
+  else                  { if (provIncome > 34000) ssTaxPct=0.85; else if (provIncome > 25000) ssTaxPct=0.5; }
+  const ssTaxableAnn = ssAnn * ssTaxPct;
+
+  // Ordinary income tax: pre-tax withdrawals + taxable SS
+  const ordinaryIncome = preTaxWd + ssTaxableAnn;
+  const fedTax = calcFedTax(ordinaryIncome, filing);
+
+  // Capital gains on brokerage (85% assumed gains) + alternatives (70% gains)
+  const cgGains    = brokWd * 0.85 + altWd * 0.70;
+  const cgThresh0  = filing === 'mfj' ? 94050 : 47025;
+  const zeroRoom   = Math.max(0, cgThresh0 - ordinaryIncome);
+  const gainsTaxed = Math.max(0, cgGains - zeroRoom);
+  const cgTax      = gainsTaxed * 0.15;
+
+  const totalTax     = fedTax + cgTax;
+  const annAfterTax  = annWd + ssAnn - totalTax;
+
+  return {
+    preTaxVal, rothVal, hsaVal, brokVal, altVal, totalPort,
+    annWd, ssAnn, preTaxWd, brokWd, altWd,
+    provIncome, ssTaxPct, ssTaxableAnn,
+    ordinaryIncome, fedTax, cgGains, gainsTaxed, cgTax,
+    totalTax, annAfterTax, moAfterTax: annAfterTax / 12,
+    effRate: (annWd + ssAnn) > 0 ? totalTax / (annWd + ssAnn) * 100 : 0,
+  };
+}
+
+function onCap(field, val)    { S.cap[field] = val;       updCapDynamic(); saveState(); }
+function onCapExp(key, val)   { S.cap.exp[key] = val;     updCapDynamic(); saveState(); }
+function onCapOvr(key, val)   { S.cap[key] = val === '' ? null : +val; updCapDynamic(); saveState(); }
+function resetToDefaults() {
+  if (!confirm('Reset ALL settings to defaults? This will clear your balances, contributions, expenses, and config. This cannot be undone.')) return;
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+}
+
+function rCap() {
+  const el = document.getElementById('pg-cap');
+  if (!el || !el.classList.contains('on')) return;
+  const c = S.cap;
+  const filingOpts = [['single','Single'],['mfj','Married Filing Jointly'],['hoh','Head of Household']]
+    .map(([v,l]) => `<option value="${v}"${c.filing===v?' selected':''}>${l}</option>`).join('');
+  const expDefs = [
+    ['housing','🏠 Housing / Mortgage'],['healthcare','🏥 Healthcare'],['transport','🚗 Transport'],
+    ['food','🛒 Food / Groceries'],['utilities','⚡ Utilities'],['insurance','🛡️ Insurance'],
+    ['childcare','👶 Childcare / School'],['leisure','🎭 Leisure'],['other','📦 Other'],
+  ];
+  el.innerHTML = `
+<div class="cap-top">
+  <div class="cap-card">
+    <h3>💰 Income Sources &amp; Tax Settings</h3>
+    <div class="cap-row">
+      <div><div class="cap-label">Person 1 Annual Gross</div><div class="ig"><span class="pfx">$</span><input type="number" value="${c.inc1}" min="0" oninput="onCap('inc1',+this.value)"></div></div>
+      <div><div class="cap-label">Spouse Annual Gross</div><div class="ig"><span class="pfx">$</span><input type="number" value="${c.inc2}" min="0" oninput="onCap('inc2',+this.value)"></div></div>
+    </div>
+    <div class="cap-row">
+      <div><div class="cap-label">Filing Status</div><select class="cap-select" onchange="onCap('filing',this.value)">${filingOpts}</select></div>
+      <div><div class="cap-label">State Tax Rate (%)</div><div class="ig"><input type="number" value="${c.stateTax}" min="0" max="20" step="0.1" oninput="onCap('stateTax',+this.value)" style="padding-left:9px"></div></div>
+    </div>
+    <div class="cap-row">
+      <div>
+        <div class="cap-label">Federal Tax Override <span style="font-weight:400;color:var(--muted);font-size:10px">(% of gross · blank = auto from 2024 brackets)</span></div>
+        <div class="ig"><input type="number" value="${c.fedTaxOvr??''}" min="0" max="50" step="0.1" placeholder="Auto" oninput="onCapOvr('fedTaxOvr',this.value)" style="padding-left:9px"><span style="margin-left:4px;font-size:13px;color:var(--muted)">%</span></div>
+      </div>
+      <div>
+        <div class="cap-label">FICA Override <span style="font-weight:400;color:var(--muted);font-size:10px">(% of gross · blank = auto SS+Medicare)</span></div>
+        <div class="ig"><input type="number" value="${c.ficaOvr??''}" min="0" max="20" step="0.1" placeholder="Auto" oninput="onCapOvr('ficaOvr',this.value)" style="padding-left:9px"><span style="margin-left:4px;font-size:13px;color:var(--muted)">%</span></div>
+      </div>
+    </div>
+    <div class="cap-note"><b>Note:</b> Federal tax uses 2024 brackets + standard deduction unless overridden. FICA = 6.2% SS (capped at $168,600/person) + 1.45% Medicare unless overridden. Override fields let you match your actual pay stub.</div>
+  </div>
+  <div class="cap-card">
+    <h3>📊 Monthly Cash Flow Snapshot</h3>
+    <div id="cap-snap"></div>
+  </div>
+</div>
+<div class="cap-card">
+  <h3>🏠 Monthly Expenses</h3>
+  <div class="exp-grid">
+    ${expDefs.map(([k,l]) => `<div class="exp-row">
+      <div class="exp-lbl">${l}</div>
+      <div class="ig"><span class="pfx">$</span><input type="number" value="${c.exp[k]||0}" min="0" oninput="onCapExp('${k}',+this.value)"></div>
+      <div class="exp-bar-wrap"><div class="exp-bar-fill" id="exp-bar-${k}"></div></div>
+      <div class="exp-pct" id="exp-pct-${k}">0%</div>
+    </div>`).join('')}
+    <div class="exp-total-row">
+      <div class="exp-lbl" style="font-size:14px;font-weight:700">Total Monthly Expenses</div>
+      <div id="exp-total-val" style="font-size:15px;font-weight:700;color:var(--text)">—</div>
+      <div></div>
+      <div id="exp-total-pct" class="exp-pct" style="color:var(--text);font-size:12px"></div>
+    </div>
+  </div>
+</div>
+<div class="cap-card" style="margin-bottom:0">
+  <h3>📈 Investment Capacity Analysis</h3>
+  <div id="cap-inv"></div>
+</div>`;
+  updCapDynamic();
+}
+
+function updCapDynamic() {
+  const c = S.cap;
+  const fmtN = v => {
+    if (!isFinite(v)||isNaN(v)) return '$—';
+    const a=Math.abs(v), sg=v<0?'-':'';
+    if (a>=1e6) return sg+'$'+(a/1e6).toFixed(2)+'M';
+    return sg+'$'+Math.round(a).toLocaleString();
+  };
+
+  const totalGross  = (c.inc1||0) + (c.inc2||0);
+  const grossMo     = totalGross / 12;
+  const fedAnnAuto  = calcFedTax(totalGross, c.filing);
+  const fedAnn      = c.fedTaxOvr != null ? totalGross * c.fedTaxOvr / 100 : fedAnnAuto;
+  const stateAnn    = totalGross * ((c.stateTax||0) / 100);
+  const ficaAnnAuto = calcFICA(c.inc1||0) + calcFICA(c.inc2||0);
+  const ficaAnn     = c.ficaOvr != null ? totalGross * c.ficaOvr / 100 : ficaAnnAuto;
+  const fedMo       = fedAnn / 12;
+  const stateMo     = stateAnn / 12;
+  const ficaMo      = ficaAnn / 12;
+  const netMo       = grossMo - fedMo - stateMo - ficaMo;
+  const effFed      = totalGross > 0 ? (fedAnn / totalGross * 100) : 0;
+  const totalTaxPct = grossMo > 0 ? ((fedMo+stateMo+ficaMo)/grossMo*100) : 0;
+
+  const EXP_KEYS = ['housing','healthcare','transport','food','utilities','insurance','childcare','leisure','other'];
+  const totalExp  = EXP_KEYS.reduce((s,k)=>s+(c.exp[k]||0), 0);
+  const afterExp  = netMo - totalExp;
+
+  const retMo  = [...S.tax,...S.brok,...S.alt].filter(i=>i.en).reduce((s,i)=>s+(+i.mo),0);
+  const eduMo  = S.edu.flatMap(p=>p||[]).filter(i=>i.en).reduce((s,i)=>s+(+i.mo),0);
+  const totalInvMo = retMo + eduMo;
+  const freeCash   = afterExp - totalInvMo;
+
+  // Snapshot
+  const snapEl = document.getElementById('cap-snap');
+  if (snapEl) {
+    const deductRow = (lbl, sub, val) => `
+<div class="snap-row">
+  <div><div class="snap-label dim">− ${lbl}</div><div style="font-size:11px;color:var(--muted)">${sub}</div></div>
+  <div class="snap-val" style="color:#dc2626">−${fmtN(val)}<span class="snap-note">/mo</span></div>
+</div>`;
+    const totalRow = (lbl, sub, val, color, big) => `
+<div class="snap-row">
+  <div><div class="snap-label" style="font-size:${big?'14px':'13px'}">${lbl}</div>${sub?`<div style="font-size:11px;color:var(--muted)">${sub}</div>`:''}</div>
+  <div class="snap-val" style="color:${color};font-size:${big?'18px':'14px'}">${fmtN(val)}<span class="snap-note">/mo</span></div>
+</div>`;
+    snapEl.innerHTML =
+      totalRow('Gross Income', `${fmtN(totalGross)}/yr · ${(c.inc1||0)>0&&(c.inc2||0)>0?'2 earners':'1 earner'}`, grossMo, 'var(--text)', false) +
+      deductRow('Federal Tax', c.fedTaxOvr != null ? `Custom override · ${effFed.toFixed(1)}% effective` : `2024 brackets · ${effFed.toFixed(1)}% effective`, fedMo) +
+      deductRow('State Tax', `${c.stateTax||0}% of gross`, stateMo) +
+      deductRow('FICA', c.ficaOvr != null ? 'Custom override' : 'SS 6.2% + Medicare 1.45% (per earner)', ficaMo) +
+      '<div class="snap-divider"></div>' +
+      totalRow('Take-Home (Net)', `${totalTaxPct.toFixed(1)}% in taxes`, netMo, 'var(--brok)', true) +
+      deductRow('Living Expenses', `${netMo>0?(totalExp/netMo*100).toFixed(1):0}% of net income`, totalExp) +
+      '<div class="snap-divider"></div>' +
+      totalRow('After Expenses', null, afterExp, afterExp>=0?'var(--tax)':'#dc2626', false) +
+      deductRow('Monthly Investments', `from Investments tab · ${netMo>0?(totalInvMo/netMo*100).toFixed(1):0}% of net`, totalInvMo) +
+      '<div class="snap-divider"></div>' +
+      totalRow('Free Cash', `${netMo>0?(freeCash/netMo*100).toFixed(1):0}% of net · ${freeCash>=0?'✅ Surplus':'⚠️ Deficit'}`, freeCash, freeCash>=0?'var(--tax)':'#dc2626', true);
+  }
+
+  // Expense bars
+  EXP_KEYS.forEach(k => {
+    const pct = totalExp > 0 ? ((c.exp[k]||0) / totalExp * 100) : 0;
+    const bar = document.getElementById('exp-bar-'+k);
+    const pctEl = document.getElementById('exp-pct-'+k);
+    if (bar)   bar.style.width = Math.min(100, pct)+'%';
+    if (pctEl) pctEl.textContent = pct.toFixed(0)+'%';
+  });
+  const tv = document.getElementById('exp-total-val');
+  const tp = document.getElementById('exp-total-pct');
+  if (tv) tv.textContent = fmtN(totalExp)+'/mo';
+  if (tp) tp.textContent = netMo>0?(totalExp/netMo*100).toFixed(1)+'% of net':'—';
+
+  // Investment capacity
+  const invEl = document.getElementById('cap-inv');
+  if (!invEl) return;
+  const avail = Math.max(0, afterExp);
+  const utilPct = avail > 0 ? (totalInvMo / avail * 100) : (totalInvMo > 0 ? 100 : 0);
+  const capColor = freeCash >= 0 ? 'var(--tax)' : '#dc2626';
+
+  const groups = [
+    { label:'Tax-Advantaged', arr:S.tax,                       color:'var(--tax)',  icon:'🏦' },
+    { label:'Brokerage',      arr:S.brok,                      color:'var(--brok)', icon:'📈' },
+    { label:'Alternatives',   arr:S.alt,                       color:'var(--alt)',  icon:'🌐' },
+    { label:'Education',      arr:S.edu.flatMap(p=>p||[]),     color:'var(--edu)',  icon:'🎓' },
+  ];
+  const groupRowsHTML = groups.map(g => {
+    const gMo = g.arr.filter(i=>i.en).reduce((s,i)=>s+(+i.mo), 0);
+    if (!gMo) return '';
+    const gPct    = avail > 0 ? (gMo / avail * 100) : 0;
+    const netPct  = netMo > 0 ? (gMo / netMo * 100) : 0;
+    const names   = g.arr.filter(i=>i.en).map(i=>i.badge).join(', ');
+    return `<div class="cap-inv-row">
+  <span style="font-size:18px">${g.icon}</span>
+  <div style="flex:1;min-width:0">
+    <div style="font-size:13px;font-weight:700">${g.label} <span style="font-size:11px;color:var(--muted);font-weight:400">${names}</span></div>
+    <div class="pbar-light" style="margin:4px 0 0;height:6px"><div class="pbar-light-fill" style="width:${Math.min(100,gPct)}%;background:${g.color}"></div></div>
+  </div>
+  <div style="text-align:right;flex-shrink:0;min-width:100px">
+    <div style="font-size:14px;font-weight:700;color:${g.color}">${fmtN(gMo)}/mo</div>
+    <div style="font-size:11px;color:var(--muted)">${netPct.toFixed(1)}% of net</div>
+  </div>
+</div>`;
+  }).join('');
+
+  invEl.innerHTML = `
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px">
+  <div style="background:var(--bg);border-radius:10px;padding:14px;text-align:center">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)">Available to Invest</div>
+    <div style="font-size:20px;font-weight:700;color:var(--brok);margin-top:4px">${fmtN(avail)}</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:2px">after taxes &amp; expenses</div>
+  </div>
+  <div style="background:var(--bg);border-radius:10px;padding:14px;text-align:center">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)">Currently Investing</div>
+    <div style="font-size:20px;font-weight:700;color:var(--tax);margin-top:4px">${fmtN(totalInvMo)}</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:2px">${utilPct.toFixed(0)}% of available</div>
+  </div>
+  <div style="background:var(--bg);border-radius:10px;padding:14px;text-align:center">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)">Free Cash</div>
+    <div style="font-size:20px;font-weight:700;color:${capColor};margin-top:4px">${fmtN(freeCash)}</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:2px">${freeCash>=0?'✅ In Budget':'⚠️ Over Budget'}</div>
+  </div>
+</div>
+<div style="margin-bottom:16px">
+  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px">Investment Budget Utilization — ${utilPct.toFixed(1)}% of available after expenses</div>
+  <div class="pbar-light" style="height:12px">
+    <div class="pbar-light-fill" style="width:${Math.min(100,utilPct)}%;background:${utilPct>100?'#dc2626':utilPct>80?'#f59e0b':'var(--tax)'}"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px">
+    <span>$0</span><span>${fmtN(totalInvMo)}/mo investing</span><span>${fmtN(avail)}/mo available</span>
+  </div>
+</div>
+<div style="border-top:1px solid var(--border);padding-top:14px">
+  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px">Breakdown by Investment Type</div>
+  ${groupRowsHTML || '<div style="text-align:center;color:var(--muted);font-size:13px;padding:12px">No active investments — enable some in the 📊 Investments tab.</div>'}
+</div>
+<div style="margin-top:16px;background:var(--bg);border-radius:10px;padding:14px">
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center">
+    <div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)">Total Tax Burden</div><div style="font-size:15px;font-weight:700;color:#dc2626;margin-top:3px">${totalTaxPct.toFixed(1)}%</div><div style="font-size:11px;color:var(--muted)">of gross</div></div>
+    <div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)">Expense Ratio</div><div style="font-size:15px;font-weight:700;color:var(--brok);margin-top:3px">${netMo>0?(totalExp/netMo*100).toFixed(1):0}%</div><div style="font-size:11px;color:var(--muted)">of net income</div></div>
+    <div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)">Savings Rate</div><div style="font-size:15px;font-weight:700;color:var(--tax);margin-top:3px">${netMo>0?(totalInvMo/netMo*100).toFixed(1):0}%</div><div style="font-size:11px;color:var(--muted)">of net income</div></div>
+    <div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)">Free Cash Rate</div><div style="font-size:15px;font-weight:700;color:${capColor};margin-top:3px">${netMo>0?(freeCash/netMo*100).toFixed(1):0}%</div><div style="font-size:11px;color:var(--muted)">of net income</div></div>
+  </div>
+</div>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+// RESULTS TAB
+// ════════════════════════════════════════════════════════════════
+function mileStones(invArr, maxH, yrs) {
+  return yrs.map(yr => ({
+    yr,
+    val: invArr.reduce((s,inv) => s + fv(inv.mo, inv.bal, inv.rate, Math.min(yr, maxH)), 0),
+    beyond: yr > maxH
+  }));
+}
+
+function switchCatTab(key, btn) {
+  document.querySelectorAll('.cat-tab').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.cat-panel').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  const panel = document.getElementById('cat-'+key);
+  if (panel) panel.classList.add('on');
+}
+
+function renderResults() {
+  const el = document.getElementById('pg-res');
+  if (!el || !el.classList.contains('on')) return;
+
+  const h = hor();
+  const retTarget = S.cfg.tgt;
+  const ssCapEq   = S.cfg.ss > 0 ? (S.cfg.ss * 12) / (S.cfg.wr / 100) : 0;
+  const adjTarget = Math.max(0, retTarget - ssCapEq);
+
+  const retGroups = [
+    { key:'tax',  label:'Tax-Advantaged', icon:'🏦', arr:S.tax,  color:'var(--tax)'  },
+    { key:'brok', label:'Brokerage',      icon:'📈', arr:S.brok, color:'var(--brok)' },
+    { key:'alt',  label:'Alternatives',   icon:'🌐', arr:S.alt,  color:'var(--alt)'  },
+  ];
+
+  let retProj=0, retContrib=0, retInitBal=0;
+  const allActive = retGroups.flatMap(g => g.arr.filter(i=>i.en));
+  allActive.forEach(inv => {
+    retProj    += fv(inv.mo, inv.bal, inv.rate, h);
+    retContrib += inv.mo * 12 * h;
+    retInitBal += +inv.bal;
+  });
+  const retGrowth = retProj - retContrib - retInitBal;
+  const retROI    = (retContrib + retInitBal) > 0 ? (retGrowth / (retContrib + retInitBal) * 100) : 0;
+  const retPct    = adjTarget > 0 ? (retProj / adjTarget * 100) : 0;
+  const gap       = adjTarget - retProj;
+  const isOT      = gap <= 0;
+  const barColor  = isOT ? '#10b981' : retPct >= 75 ? '#f59e0b' : '#ef4444';
+
+  const retMs = mileStones(allActive, h, [5,10,15,20,25,30]);
+  const msHeroHTML = retMs.map(m =>
+    `<div class="ms-chip${m.beyond?' past':''}">
+      <div class="ms-chip-yr">${m.yr}yr</div>
+      <div class="ms-chip-val">${m.beyond?'post&#8209;ret':fmt(m.val)}</div>
+    </div>`
+  ).join('');
+
+  const heroHTML = `
+<div class="res-hero">
+  <div class="res-hero-title">🏖️ Retirement Goal Overview · ${h} Year Horizon · Age ${S.cfg.age} → ${S.cfg.ret}</div>
+  <div class="res-hero-kpis">
+    <div><div class="res-kpi-lbl">Retirement Target</div><div class="res-kpi-val">${fmt(retTarget)}</div></div>
+    <div><div class="res-kpi-lbl">Total Projected</div><div class="res-kpi-val ${isOT?'pos':retPct>=75?'warn':'neg'}">${fmt(retProj)}</div></div>
+    <div><div class="res-kpi-lbl">${isOT?'Surplus':'Shortfall'}</div><div class="res-kpi-val ${isOT?'pos':'neg'}">${isOT?'+':'-'}${fmt(Math.abs(gap))}</div></div>
+    <div><div class="res-kpi-lbl">Goal Met</div><div class="res-kpi-val ${isOT?'pos':retPct>=75?'warn':'neg'}">${retPct.toFixed(1)}%</div></div>
+  </div>
+  <div class="pbar-wrap"><div class="pbar-fill" style="width:${Math.min(100,retPct)}%;background:${barColor}"></div></div>
+  <div class="pbar-pct">${retPct.toFixed(1)}% of ${ssCapEq>0?'adjusted ':''}goal met${ssCapEq>0?' · SS/pension credit '+fmt(ssCapEq)+' applied':''}</div>
+  <div class="res-metrics">
+    <div><div class="res-metric-lbl">New Contributions</div><div class="res-metric-val">${fmt(retContrib)}</div></div>
+    <div><div class="res-metric-lbl">Starting Balance</div><div class="res-metric-val">${fmt(retInitBal)}</div></div>
+    <div><div class="res-metric-lbl">Market Growth</div><div class="res-metric-val" style="color:#34d399">${fmt(retGrowth)}</div></div>
+    <div><div class="res-metric-lbl">Total ROI</div><div class="res-metric-val" style="color:#34d399">${retROI.toFixed(0)}%</div></div>
+    <div><div class="res-metric-lbl">Monthly Invested</div><div class="res-metric-val">${fmt(allActive.reduce((s,i)=>s+(+i.mo),0))}/mo</div></div>
+  </div>
+  <div class="res-milestones">${msHeroHTML}</div>
+</div>`;
+
+  // ── Stacked category bars (Issue 4)
+  const barsHTML = retGroups.map(g => {
+    const aArr = g.arr.filter(i=>i.en);
+    const catProj = aArr.reduce((s,inv) => s + fv(inv.mo,inv.bal,inv.rate,h), 0);
+    if (!catProj) return '';
+    const catPct  = retProj > 0 ? catProj/retProj*100 : 0;
+    const goalPct = adjTarget > 0 ? catProj/adjTarget*100 : 0;
+    let catContrib=0, catBal=0;
+    aArr.forEach(inv => { catContrib+=inv.mo*12*h; catBal+= +inv.bal; });
+    const catGrowth = catProj - catContrib - catBal;
+    return `<div style="margin-bottom:14px">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;flex-wrap:wrap;gap:8px">
+    <div style="font-size:14px;font-weight:700">${g.icon} ${g.label} <span style="font-size:12px;color:var(--muted);font-weight:400">${aArr.length} investment${aArr.length!==1?'s':''}</span></div>
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:18px;font-weight:700;color:${g.color}">${fmt(catProj)}</span>
+      <span style="font-size:11px;color:var(--muted)">${catPct.toFixed(0)}% of portfolio</span>
+      <span style="font-size:11px;color:var(--muted)">${goalPct.toFixed(0)}% of goal</span>
+      <span style="font-size:11px;color:var(--tax)">+${fmt(catGrowth)} growth</span>
+    </div>
+  </div>
+  <div style="background:#e2e8f0;border-radius:6px;height:16px;overflow:hidden">
+    <div style="height:100%;width:${Math.min(100,catPct)}%;background:${g.color};border-radius:6px;transition:width .6s ease"></div>
+  </div>
+</div>`;
+  }).join('');
+
+  // ── Unified investment cards with category color borders (Issue 4)
+  const allCardsHTML = retGroups.flatMap(g => {
+    return g.arr.filter(i=>i.en).map(inv => {
+      const invProj    = fv(inv.mo, inv.bal, inv.rate, h);
+      const invContrib = inv.mo * 12 * h;
+      const invGrowth  = invProj - invContrib - +inv.bal;
+      const invROI     = (invContrib + +inv.bal) > 0 ? (invGrowth / (invContrib + +inv.bal) * 100) : 0;
+      const invPct     = adjTarget > 0 ? (invProj / adjTarget * 100) : 0;
+      const meta       = getInvMeta(inv, g.key);
+      const invMs      = mileStones([inv], h, [5,10,15]);
+      return `<div class="inv-card" style="border-top:3px solid ${g.color}">
+  <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:${g.color};margin-bottom:5px">${g.label}</div>
+  <div class="inv-card-head">
+    <div class="inv-card-icon">${meta.icon}</div>
+    <div class="inv-card-info">
+      <div class="inv-card-name">${inv.name}</div>
+      <div class="inv-card-bdg">${inv.badge} · ${inv.rate}% annual</div>
+    </div>
+    <div class="inv-card-proj" style="color:${g.color}">${fmt(invProj)}</div>
+  </div>
+  <div class="pbar-light"><div class="pbar-light-fill" style="width:${Math.min(100,invPct)}%;background:${g.color}"></div></div>
+  <div class="pbar-light-pct">${invPct.toFixed(1)}% of retirement goal</div>
+  <div class="inv-card-metrics">
+    <div><div class="inv-card-metric-lbl">Contributed</div><div class="inv-card-metric-val">${fmt(invContrib)}</div></div>
+    <div><div class="inv-card-metric-lbl">Start Bal</div><div class="inv-card-metric-val">${fmt(+inv.bal)}</div></div>
+    <div><div class="inv-card-metric-lbl">Mkt Growth</div><div class="inv-card-metric-val" style="color:var(--tax)">${fmt(invGrowth)}</div></div>
+    <div><div class="inv-card-metric-lbl">ROI</div><div class="inv-card-metric-val" style="color:var(--tax)">${invROI.toFixed(0)}%</div></div>
+  </div>
+  <div class="inv-card-ms">Milestones: ${invMs.map(m=>`<b>${m.yr}yr</b> ${m.beyond?'—':fmt(m.val)}`).join(' · ')}</div>
+</div>`;
+    });
+  }).join('');
+
+  // Education section
+  syncEdu();
+  let eduHTML = '';
+  if (S.kids.length > 0) {
+    const eduCards = S.kids.map((kid,i) => {
+      const pair = S.edu[i];
+      if (!pair) return '';
+      const kh    = khor(kid);
+      const mInv  = pair[0], pInv = pair[1];
+      const mProj = mInv.en ? fv(mInv.mo, mInv.bal, mInv.rate, kh) : 0;
+      const pProj = pInv.en ? fv(pInv.mo, pInv.bal, pInv.rate, kh) : 0;
+      const totProj = mProj + pProj;
+      const pct     = kid.tgt > 0 ? (totProj / kid.tgt * 100) : 0;
+      const kIsOT   = pct >= 100;
+      const kGap    = kid.tgt - totProj;
+      const kColor  = kIsOT ? '#059669' : pct >= 60 ? '#f59e0b' : '#dc2626';
+      const mContrib = mInv.mo * 12 * kh, pContrib = pInv.mo * 12 * kh;
+      const mGrowth  = mProj - mContrib - +mInv.bal;
+      const pGrowth  = pProj - pContrib - +pInv.bal;
+
+      const ys = kh <= 0 ? [] : kh <= 4
+        ? Array.from({length:kh},(_,j)=>j+1)
+        : (() => { const st=Math.max(1,Math.floor(kh/4)),a=[];for(let y=st;y<kh;y+=st)a.push(y);a.push(kh);return a.slice(0,5); })();
+      const eduActive = [mInv,pInv].filter(x=>x.en);
+      const eduMs = ys.map(yr=>({ yr, val:eduActive.reduce((s,inv)=>s+fv(inv.mo,inv.bal,inv.rate,yr),0) }));
+
+      return `<div class="edu-res-card">
+  <div class="edu-res-card-head">
+    <div class="edu-res-title">👶 Child ${i+1}</div>
+    <div class="edu-res-meta">Age ${kid.age} · College in ${Math.max(0,kh)} yr${kh!==1?'s':''}</div>
+  </div>
+  <div class="edu-res-kpis">
+    <div><div class="edu-res-kpi-lbl">Goal</div><div class="edu-res-kpi-val">${fmt(kid.tgt)}</div></div>
+    <div><div class="edu-res-kpi-lbl">Projected</div><div class="edu-res-kpi-val" style="color:${kColor}">${fmt(totProj)}</div></div>
+    <div><div class="edu-res-kpi-lbl">${kIsOT?'Surplus':'Shortfall'}</div><div class="edu-res-kpi-val" style="color:${kColor}">${kIsOT?'+':'-'}${fmt(Math.abs(kGap))}</div></div>
+  </div>
+  <div class="pbar-light"><div class="pbar-light-fill" style="width:${Math.min(100,pct)}%;background:${kColor}"></div></div>
+  <div class="pbar-light-pct" style="margin-bottom:12px;font-size:12px">${pct.toFixed(1)}% of goal met</div>
+  <div class="edu-inv-row">
+    <div class="edu-inv-icon">📊</div>
+    <div class="edu-inv-name">Market Investment</div>
+    <div style="flex:1"><div class="pbar-light" style="margin:2px 0 0"><div class="pbar-light-fill" style="width:${kid.tgt>0?Math.min(100,mProj/kid.tgt*100):0}%;background:var(--brok)"></div></div></div>
+    <div class="edu-inv-proj" style="color:var(--brok)">${fmt(mProj)}</div>
+  </div>
+  <div class="edu-inv-detail">In: ${fmt(mContrib)} · Bal: ${fmt(+mInv.bal)} · Growth: ${fmt(Math.max(0,mGrowth))}</div>
+  <div class="edu-inv-row">
+    <div class="edu-inv-icon">🎓</div>
+    <div class="edu-inv-name">529 Plan</div>
+    <div style="flex:1"><div class="pbar-light" style="margin:2px 0 0"><div class="pbar-light-fill" style="width:${kid.tgt>0?Math.min(100,pProj/kid.tgt*100):0}%;background:var(--edu)"></div></div></div>
+    <div class="edu-inv-proj" style="color:var(--edu)">${fmt(pProj)}</div>
+  </div>
+  <div class="edu-inv-detail">In: ${fmt(pContrib)} · Bal: ${fmt(+pInv.bal)} · Growth: ${fmt(Math.max(0,pGrowth))}</div>
+  ${eduMs.length>0?`<div class="res-sub-title" style="margin-top:12px">Milestones</div><div class="edu-ms-row">${eduMs.map(m=>`<div class="edu-ms-chip"><div class="edu-ms-chip-yr">${m.yr}yr</div><div class="edu-ms-chip-val">${fmt(m.val)}</div></div>`).join('')}</div>`:''}
+</div>`;
+    }).join('');
+    eduHTML = `<div class="res-section-title" style="margin-top:4px">📚 Education Goals</div><div class="edu-res-grid">${eduCards}</div>`;
+  }
+
+  el.innerHTML = `${heroHTML}
+<div class="res-section-title">📊 Breakdown by Category</div>
+<div style="background:var(--card);border-radius:12px;box-shadow:var(--sh);padding:18px;margin-bottom:16px">
+  ${barsHTML || '<div style="text-align:center;color:var(--muted);font-size:13px;padding:8px">No active retirement investments. Enable some in the 📊 Investments tab.</div>'}
+</div>
+<div class="res-section-title">💼 Individual Investments</div>
+<div class="inv-cards-grid" style="margin-bottom:16px">
+  ${allCardsHTML || '<div style="background:var(--card);border-radius:12px;padding:24px;text-align:center;color:var(--muted);font-size:13px">No active investments. Enable some in the 📊 Investments tab.</div>'}
+</div>
+${eduHTML}`;
+}
+
+// ════════════════════════════════════════════════════════════════
+// HELP TAB (Issue 5)
+// ════════════════════════════════════════════════════════════════
+function rHelp() {
+  const el = document.getElementById('pg-help');
+  if (!el || !el.classList.contains('on') || el.dataset.rendered) return;
+  el.dataset.rendered = '1';
+
+  const acCard = (color, name, limit, body, tags) => `
+<div class="help-card" style="color:${color}">
+  <div class="help-card-head">${name}</div>
+  ${limit ? `<div class="help-card-limit">${limit}</div>` : ''}
+  <div class="help-card-body">${body}</div>
+  <div class="help-tags">${tags.map(([t,cls])=>`<span class="help-tag ${cls}">${t}</span>`).join('')}</div>
+</div>`;
+
+  const txCard = (color, title, body) => `
+<div class="help-card" style="color:${color}">
+  <div class="help-card-head">${title}</div>
+  <div class="help-card-body">${body}</div>
+</div>`;
+
+  const acHtml = `<div class="help-grid">
+${acCard('var(--tax)','🏢 401(k) Plan','$23,000/yr (2024) · $30,500 age 50+',
+  'Employer-sponsored plan with pre-tax contributions — your taxable income is reduced today, taxes paid in retirement. Always capture the full employer match first. RMDs begin at age 73. Contributions reduce current year taxable income dollar-for-dollar.',
+  [['Pre-Tax','g'],['Employer','g'],['RMD at 73','r']])}
+${acCard('var(--tax)','🔒 Roth IRA','$7,000/yr (2024) · $8,000 age 50+ · MAGI limits apply',
+  'After-tax contributions with completely tax-free growth and withdrawals. No RMDs during lifetime. Income limits: $161K single / $240K married (2024). Backdoor Roth conversion available above limits via non-deductible IRA → conversion.',
+  [['After-Tax','b'],['Tax-Free Growth','g'],['No RMD','g']])}
+${acCard('var(--tax)','🏥 HSA','$4,150/yr individual · $8,300/yr family (2024)',
+  'Triple tax advantage: pre-tax contributions, tax-free growth, tax-free withdrawals for qualified medical costs. After age 65, use for any expense (taxed as ordinary income, like a traditional IRA). Requires High-Deductible Health Plan enrollment. Funds never expire.',
+  [['Triple Tax','g'],['HDHP Required','r'],['No Expiry','g']])}
+${acCard('var(--tax)','💼 Solo 401(k)','$69,000/yr total · $23,000 employee + 25% employer',
+  'Available to self-employed with no full-time employees (spouse excepted). Contribute as both employee and employer — highest potential limits of any retirement vehicle. Ideal for freelancers and consultants. Both traditional (pre-tax) and Roth options available.',
+  [['Self-Employed','g'],['Highest Limits','g'],['Pre-Tax or Roth','g']])}
+${acCard('var(--tax)','⭐ Roth 401(k)','$23,000/yr (2024) · Combined with Traditional 401k',
+  'Combines 401k high limits with Roth tax-free growth. No income limits unlike Roth IRA. Shares the $23K annual limit with traditional 401k. Not all employers offer this. Starting 2024, Roth 401k accounts have no RMD requirements.',
+  [['After-Tax','b'],['Tax-Free Growth','g'],['No RMD (2024+)','g']])}
+${acCard('var(--brok)','📊 Brokerage Account','No contribution limits · No restrictions',
+  'Unlimited contributions, no withdrawal penalties, no income limits. Capital gains taxed when sold: long-term (1+ yr) at 0/15/20%; short-term at ordinary income rates. Dividends taxed annually. Best for savings beyond retirement ceilings or early-access liquidity. Tax-loss harvesting available.',
+  [['Taxable','r'],['Flexible','b'],['No Restrictions','b']])}
+${acCard('var(--brok)','📈 Index Fund Portfolio','Depends on account type',
+  'Passive strategy tracking broad market indices (S&P 500, Total Market, etc.). Expense ratios often under 0.10% vs 0.5–1%+ for active funds. Historically outperforms 80–90% of actively managed funds over 10+ years. Can be held in any account type — 401k, IRA, or taxable.',
+  [['Passive','b'],['Low Cost','g'],['Diversified','g']])}
+${acCard('var(--alt)','🪙 Cryptocurrency','No contribution limits',
+  'High-risk digital assets with extreme volatility — can decline 80%+ in bear markets. IRS treats as property: every sale or trade is a taxable event. Short-term gains taxed as ordinary income. Recommended portfolio allocation: 5–10% maximum for risk-tolerant investors with long time horizons.',
+  [['High Risk','r'],['Taxable','r'],['Volatile','r']])}
+${acCard('var(--alt)','🏠 Real Estate (Equity)','No contribution limits',
+  'Long-term appreciation plus potential rental income. Highly illiquid with 5–8% transaction costs. Leverage amplifies returns and losses. Depreciation provides annual tax deductions. REITs offer real estate exposure without direct ownership or management responsibilities.',
+  [['Appreciation','g'],['Illiquid','r'],['Leverageable','b']])}
+${acCard('var(--alt)','🏘️ Rental Income','No contribution limits',
+  'Monthly cash flow with depreciation tax benefits offsetting taxable rental income. Requires active management or property manager (typically 8–12% of rent). Vacancy and maintenance risk affects real returns. 1031 exchange allows deferring capital gains when reinvesting into another investment property.',
+  [['Cash Flow','g'],['Active Mgmt','r'],['Depreciation','g']])}
+${acCard('var(--alt)','🛡️ Annuities','No contribution limits (but high fees)',
+  'Insurance products providing guaranteed lifetime income. Often carry 1–3%/year fees, 6–8 year surrender charges, and limited growth. Tax-deferred growth; ordinary income tax on withdrawals. Best considered only after fully maxing all tax-advantaged retirement accounts. Include inflation riders if available.',
+  [['Guaranteed','g'],['High Fees','r'],['Complex','r']])}
+${acCard('var(--edu)','🎓 529 Education Plan','No federal annual limit · $18K gift-tax exclusion',
+  'State-sponsored plan with tax-free growth for qualified education expenses (tuition, room & board, fees, books). Many states offer income tax deductions on contributions. Parent-owned accounts have minimal FAFSA impact. 2024 rule: up to $35K lifetime of unused funds can roll to a Roth IRA (15-year account minimum).',
+  [['Tax-Free','g'],['State Deduction','g'],['Roth Rollover','p']])}
+</div>`;
+
+  const txHtml = `<div class="help-grid">
+${txCard('var(--brok)','📋 Federal Income Tax (2024 Brackets)',
+  `Progressive rate structure — only income within each bracket is taxed at that rate.<br><br>
+<table class="help-tbl">
+<thead><tr><th>Taxable Income – Single</th><th>Taxable Income – Married</th><th>Rate</th></tr></thead>
+<tbody>
+<tr><td>$0 – $11,600</td><td>$0 – $23,200</td><td>10%</td></tr>
+<tr><td>$11,601 – $47,150</td><td>$23,201 – $94,300</td><td>12%</td></tr>
+<tr><td>$47,151 – $100,525</td><td>$94,301 – $201,050</td><td>22%</td></tr>
+<tr><td>$100,526 – $191,950</td><td>$201,051 – $383,900</td><td>24%</td></tr>
+<tr><td>$191,951 – $243,725</td><td>$383,901 – $487,450</td><td>32%</td></tr>
+<tr><td>Over $243,725</td><td>Over $487,450</td><td>35–37%</td></tr>
+</tbody></table>
+<b>Standard deductions (2024):</b> $14,600 single · $29,200 married filing jointly · $21,900 head of household. Taxable income = gross income − standard deduction.`)}
+${txCard('var(--brok)','🏛️ FICA & Self-Employment Taxes',
+  `FICA funds Social Security and Medicare — paid per earner:<br><br>
+• <b>Social Security:</b> 6.2% on first $168,600 of wages (2024 wage base)<br>
+• <b>Medicare:</b> 1.45% on all wages — no wage cap<br>
+• <b>Additional Medicare:</b> 0.9% on wages above $200K single / $250K married<br>
+• <b>Self-employed:</b> Pay both employee and employer share (15.3%) but deduct half<br><br>
+A two-income household pays FICA separately on each earner's income. Pre-tax 401k contributions do <i>not</i> reduce FICA — they only reduce federal income tax.`)}
+${txCard('var(--brok)','📈 Capital Gains Tax (Long-Term)',
+  `Assets held 1+ year receive preferential rates vs. ordinary income:<br><br>
+<table class="help-tbl">
+<thead><tr><th>Taxable Income – Single</th><th>Taxable Income – Married</th><th>LTCG Rate</th></tr></thead>
+<tbody>
+<tr><td>$0 – $47,025</td><td>$0 – $94,050</td><td style="color:var(--tax);font-weight:700">0%</td></tr>
+<tr><td>$47,026 – $518,900</td><td>$94,051 – $583,750</td><td style="font-weight:700">15%</td></tr>
+<tr><td>Over $518,900</td><td>Over $583,750</td><td style="color:#dc2626;font-weight:700">20%</td></tr>
+</tbody></table>
+Capital gains rates apply on top of ordinary income (ordinary income "stacks" first). Short-term gains (held < 1 year) taxed as ordinary income at your marginal rate.`)}
+${txCard('var(--brok)','📊 Social Security Taxability',
+  `Up to 85% of SS benefits may be taxable based on "provisional income" (AGI + tax-exempt interest + 50% of SS):<br><br>
+<table class="help-tbl">
+<thead><tr><th>Provisional Income – Married</th><th>Provisional Income – Single</th><th>SS Taxable</th></tr></thead>
+<tbody>
+<tr><td>Under $32,000</td><td>Under $25,000</td><td style="color:var(--tax);font-weight:700">0%</td></tr>
+<tr><td>$32,001 – $44,000</td><td>$25,001 – $34,000</td><td style="font-weight:700">Up to 50%</td></tr>
+<tr><td>Over $44,000</td><td>Over $34,000</td><td style="color:#dc2626;font-weight:700">Up to 85%</td></tr>
+</tbody></table>
+SS benefits are never 100% taxable. Most retirees with other income sources will have 85% of SS subject to federal tax. State treatment varies — many states exempt SS from state income tax.`)}
+${txCard('var(--brok)','🏦 Retirement Account Withdrawal Taxation',
+  `Account type determines your retirement tax bill:<br><br>
+• <b>Traditional 401k / IRA:</b> 100% taxable as ordinary income — every dollar withdrawn adds to taxable income. RMDs force withdrawals at 73 whether you need them or not.<br>
+• <b>Roth IRA / Roth 401k:</b> Qualified withdrawals (age 59½+, account 5+ years) are 100% tax-free — zero tax on any growth. No RMDs for Roth IRA.<br>
+• <b>HSA:</b> Tax-free for medical expenses at any age. After 65: taxed as ordinary income for non-medical (same as Traditional IRA).<br>
+• <b>Brokerage:</b> Only gains are taxed; original investment (basis) is returned tax-free. Long-term capital gains rates apply to qualifying gains.<br><br>
+<div class="help-hl">Strategy: Draw from taxable brokerage and pre-tax accounts first while letting Roth accounts compound tax-free longest. "Roth conversion ladder" in early retirement can shift pre-tax funds to Roth at lower rates.</div>`)}
+</div>`;
+
+  const infHtml = `<div class="help-grid">
+${txCard('var(--alt)','📉 What Inflation Does',
+  `Inflation reduces purchasing power — a fixed dollar amount buys less over time. At 3% annual inflation:<br><br>
+<table class="help-tbl">
+<thead><tr><th>Today</th><th>In 10 Years</th><th>In 20 Years</th><th>In 30 Years</th></tr></thead>
+<tbody>
+<tr><td>$1,000/mo</td><td>$1,344/mo</td><td>$1,806/mo</td><td>$2,427/mo</td></tr>
+<tr><td>$50,000/yr</td><td>$67,196/yr</td><td>$90,306/yr</td><td>$121,363/yr</td></tr>
+</tbody></table>
+<div class="help-hl">Formula: Future Cost = Present Cost × (1 + inflation)^years<br>Example: $5,000 × (1.03)^20 = $9,031/month needed in 20 years.</div>`)}
+${txCard('var(--alt)','📊 Real vs. Nominal Returns',
+  `Nominal return is what your investment reports. Real return is what actually matters for your purchasing power:<br><br>
+<b>Real Return ≈ Nominal Return − Inflation Rate</b><br><br>
+• 7% nominal − 3% inflation = <b>4% real return</b><br>
+• If real return = 0%, your money holds value but doesn't grow<br>
+• If real return < 0%, savings erode even if the dollar amount increases<br><br>
+<div class="help-hl">The sustainable withdrawal rate equals your real return. If portfolio grows 7% and inflation is 3%, you can withdraw up to 4%/year without touching principal — preserving purchasing power indefinitely.</div>`)}
+${txCard('var(--alt)','⚕️ Inflation by Expense Category',
+  `Not all expenses inflate equally — budget conservatively for these:<br><br>
+<table class="help-tbl">
+<thead><tr><th>Category</th><th>Historical Rate</th><th>Planning Advice</th></tr></thead>
+<tbody>
+<tr><td>Healthcare</td><td>5–7%/yr</td><td>Use 5%+ for healthcare projections</td></tr>
+<tr><td>Housing</td><td>3–5%/yr</td><td>Paid-off mortgage helps greatly</td></tr>
+<tr><td>Food</td><td>2–4%/yr</td><td>Use general CPI (3%) for food</td></tr>
+<tr><td>Utilities</td><td>2–4%/yr</td><td>Energy efficiency reduces exposure</td></tr>
+<tr><td>Technology</td><td>-2 to 0%/yr</td><td>Often gets cheaper in real terms</td></tr>
+</tbody></table>`)}
+${txCard('var(--alt)','🔒 Safe Withdrawal Rate & the 4% Rule',
+  `The "4% rule" (Bengen, 1994): withdraw 4% of portfolio in year one, then adjust for inflation annually. Historical finding: 95%+ success rate over 30 years with a 60/40 portfolio.<br><br>
+<b>Limitations to consider:</b><br>
+• Designed for a 30-year retirement — use 3–3.5% for 40+ year retirements<br>
+• Based on US historical returns; past performance ≠ future results<br>
+• Doesn't account for flexible spending (reduce withdrawals in down markets)<br><br>
+<b>Perpetual rate:</b> Real return ≥ withdrawal rate → portfolio never depletes. With 7% growth and 3% inflation, anything ≤ 4% withdrawal is theoretically perpetual.<br><br>
+<div class="help-hl">Rule of Thumb: Your required retirement portfolio = Annual spending ÷ Withdrawal rate. Spending $60K/yr at 4% withdrawal requires $60,000 ÷ 0.04 = $1.5M portfolio.</div>`)}
+</div>`;
+
+  el.innerHTML = `
+<div class="help-sec">
+  <div class="help-sec-title">🏦 Account Types &amp; Features</div>
+  ${acHtml}
+</div>
+<div class="help-sec">
+  <div class="help-sec-title">💸 Tax Information &amp; Calculations</div>
+  ${txHtml}
+</div>
+<div class="help-sec">
+  <div class="help-sec-title">📈 Inflation Information &amp; Calculations</div>
+  ${infHtml}
+</div>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════════
+function renderAll() { rTax(); rBrok(); rEdu(); rAlt(); updTotals(); }
+
+function syncConfigInputs() {
+  document.getElementById('c-age').value   = S.cfg.age;
+  document.getElementById('c-ret').value   = S.cfg.ret;
+  document.getElementById('c-nkids').value = S.cfg.nkids ?? S.kids.length;
+  document.getElementById('c-hor').value   = hor()+' years';
+  document.getElementById('c-tgt').value   = S.cfg.tgt;
+  document.getElementById('c-inf').value   = S.cfg.inf;
+  document.getElementById('c-ss').value    = S.cfg.ss;
+  document.getElementById('c-wr').value    = S.cfg.wr;
+  const presets = [2e6, 5e6, 10e6, 50e6];
+  document.querySelectorAll('.pr').forEach((b,i)=>b.classList.toggle('on', presets[i]===S.cfg.tgt));
+}
+
+function init() {
+  const loaded = loadState();
+  syncConfigInputs();
+  renderAll();
+  rKidTabs();
+  console.log(loaded ? 'Data restored from saved session.' : 'No saved data, using defaults.');
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+{
+  "cfg": {
+    "age": 35,
+    "ret": 66,
+    "nkids": 1,
+    "tgt": 2000000,
+    "inf": 4,
+    "ss": 0,
+    "wr": 4
+  },
+  "kids": [
+    {
+      "age": 8,
+      "colAge": 18,
+      "tgt": 200000
+    }
+  ],
+  "tax": [
+    {
+      "id": "t1",
+      "name": "401k (Employer Plan)",
+      "badge": "401k",
+      "en": true,
+      "mo": 1100,
+      "bal": 10000,
+      "rate": 7
+    },
+    {
+      "id": "t2",
+      "name": "Roth IRA – Husband",
+      "badge": "Roth",
+      "en": true,
+      "mo": 583,
+      "bal": 10000,
+      "rate": 8
+    },
+    {
+      "id": "t3",
+      "name": "Roth IRA – Spouse",
+      "badge": "Roth",
+      "en": false,
+      "mo": 583,
+      "bal": 0,
+      "rate": 8
+    },
+    {
+      "id": "t4",
+      "name": "HSA Account",
+      "badge": "HSA",
+      "en": false,
+      "mo": 300,
+      "bal": 5000,
+      "rate": 6
+    },
+    {
+      "id": "t5",
+      "name": "Individual 401k (Solo)",
+      "badge": "i401k",
+      "en": false,
+      "mo": 0,
+      "bal": 0,
+      "rate": 7
+    },
+    {
+      "id": "t6",
+      "name": "Roth 401k",
+      "badge": "R401k",
+      "en": false,
+      "mo": 0,
+      "bal": 0,
+      "rate": 7
+    }
+  ],
+  "brok": [
+    {
+      "id": "b1",
+      "name": "Brokerage Account",
+      "badge": "Taxable",
+      "en": true,
+      "mo": 200,
+      "bal": 25000,
+      "rate": 8
+    },
+    {
+      "id": "b2",
+      "name": "Index Fund Portfolio",
+      "badge": "Index",
+      "en": true,
+      "mo": 300,
+      "bal": 10000,
+      "rate": 7
+    }
+  ],
+  "alt": [
+    {
+      "id": "a1",
+      "name": "Cryptocurrency",
+      "badge": "Crypto",
+      "en": false,
+      "mo": 0,
+      "bal": 0,
+      "rate": 15
+    },
+    {
+      "id": "a2",
+      "name": "Real Estate (equity)",
+      "badge": "RE",
+      "en": false,
+      "mo": 0,
+      "bal": 0,
+      "rate": 6
+    },
+    {
+      "id": "a3",
+      "name": "Rental Income (net)",
+      "badge": "Rental",
+      "en": false,
+      "mo": 0,
+      "bal": 0,
+      "rate": 5
+    },
+    {
+      "id": "a4",
+      "name": "Annuities",
+      "badge": "Annuity",
+      "en": false,
+      "mo": 0,
+      "bal": 0,
+      "rate": 4
+    }
+  ],
+  "edu": [
+    [
+      {
+        "id": "e0m",
+        "name": "Child 1 – Market",
+        "badge": "Market",
+        "en": false,
+        "mo": 400,
+        "bal": 0,
+        "rate": 8
+      },
+      {
+        "id": "e0p",
+        "name": "Child 1 – 529 Plan",
+        "badge": "529",
+        "en": false,
+        "mo": 600,
+        "bal": 0,
+        "rate": 6
+      }
+    ]
+  ],
+  "cap": {
+    "inc1": 120000,
+    "inc2": 0,
+    "filing": "mfj",
+    "stateTax": 6,
+    "fedTaxOvr": 24.1,
+    "ficaOvr": null,
+    "exp": {
+      "housing": 1400,
+      "healthcare": 300,
+      "transport": 200,
+      "food": 600,
+      "utilities": 200,
+      "insurance": 700,
+      "childcare": 300,
+      "leisure": 200,
+      "other": 100
+    }
+  },
+  "wd": {
+    "rate": 5,
+    "growth": 5,
+    "fedTaxOvr": 20,
+    "stateTaxOvr": 5,
+    "ficaOvr": 6,
+    "retExp": {
+      "housing": 400,
+      "healthcare": 800,
+      "transport": 300,
+      "food": 500,
+      "utilities": 200,
+      "insurance": 300,
+      "childcare": 0,
+      "leisure": 500,
+      "other": 200
+    }
+  }
+}
